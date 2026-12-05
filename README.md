@@ -1,6 +1,6 @@
-# 💎 AURA LUXE —  E-Commerce Frontend
+# VASTRA — Contemporary Fashion E-Commerce Frontend
 
-A demo Glassmorphic User Authentication & Account Access web application built with **React (Vite)**, **HTML5**, **CSS3 Glassmorphism**, **React Router DOM**, and **Lucide React**.
+A full-stack contemporary luxury fashion & garments storefront built with **React 19 (Vite 8)**, **React Router DOM 7**, **Lucide React**, Light/Dark editorial theming, PayU & COD checkout, Email/WhatsApp OTP authentication, Admin BI dashboard, and **VASTRA AI** shopping concierge.
 
 ---
 

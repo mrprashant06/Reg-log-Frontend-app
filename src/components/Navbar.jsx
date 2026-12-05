@@ -105,7 +105,7 @@ export default function Navbar() {
                 WebkitTextFillColor: 'transparent',
               }}
             >
-              AURA
+              VASTRA
             </span>
             <span
               style={{
@@ -116,7 +116,7 @@ export default function Navbar() {
                 lineHeight: 1,
               }}
             >
-              LUXE COMMERCE
+              CONTEMPORARY ATELIER
             </span>
           </div>
         </Link>

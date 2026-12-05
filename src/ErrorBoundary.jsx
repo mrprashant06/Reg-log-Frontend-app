@@ -11,7 +11,7 @@ export class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error('AURA Application Runtime Error:', error, errorInfo);
+    console.error('VASTRA Application Runtime Error:', error, errorInfo);
     this.setState({ errorInfo });
   }
 

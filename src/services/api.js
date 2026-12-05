@@ -1,5 +1,5 @@
 /**
- * AURA LUXE Full-Stack API Service
+ * VASTRA Full-Stack API Service
  * Interacts with Spring Boot Backend (Java 21 + MySQL 8.0 + PayU Payment Gateway)
  */
 

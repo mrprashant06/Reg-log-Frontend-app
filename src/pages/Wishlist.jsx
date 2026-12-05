@@ -95,7 +95,7 @@ export default function Wishlist() {
               PLEASE SIGN IN TO VIEW YOUR SAVED ITEMS
             </h2>
             <p style={{ fontSize: '0.85rem', color: '#707070', maxWidth: '420px', margin: '0 auto 2rem auto', lineHeight: 1.6 }}>
-              Your wishlist is securely synced across your devices when you are logged in to your AURA account.
+              Your wishlist is securely synced across your devices when you are logged in to your VASTRA account.
             </p>
             <Link to="/login" className="aura-btn aura-btn-primary" style={{ padding: '0.85rem 2.5rem' }}>
               SIGN IN
@@ -198,7 +198,7 @@ export default function Wishlist() {
                   </div>
 
                   {/* Product Details */}
-                  <span className="aura-product-brand">{product.brand || 'AURA'}</span>
+                  <span className="aura-product-brand">{product.brand || 'VASTRA'}</span>
                   <Link
                     to={`/products/${product.id}`}
                     style={{

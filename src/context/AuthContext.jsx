@@ -30,10 +30,12 @@ export function AuthProvider({ children }) {
         const res = await getProfile(authToken);
         if (res && res.user) {
           setCurrentUser(res.user);
-          localStorage.setItem('aura_user', JSON.stringify(res.user));
+          localStorage.setItem('vastra_user', JSON.stringify(res.user));
         }
       } catch (err) {
         console.warn('Session expired or invalid:', err.message);
+        localStorage.removeItem('vastra_auth_token');
+        localStorage.removeItem('vastra_user');
         localStorage.removeItem('aura_auth_token');
         localStorage.removeItem('aura_user');
         setAuthToken(null);
@@ -50,8 +52,6 @@ export function AuthProvider({ children }) {
     setCurrentUser(user);
     localStorage.setItem('vastra_auth_token', token);
     localStorage.setItem('vastra_user', JSON.stringify(user));
-    localStorage.setItem('aura_auth_token', token);
-    localStorage.setItem('aura_user', JSON.stringify(user));
   };
 
   const logout = async () => {
@@ -74,7 +74,6 @@ export function AuthProvider({ children }) {
   const updateUser = (userData) => {
     setCurrentUser(userData);
     localStorage.setItem('vastra_user', JSON.stringify(userData));
-    localStorage.setItem('aura_user', JSON.stringify(userData));
   };
 
   const isAdmin = Boolean(
