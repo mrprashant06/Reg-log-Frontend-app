@@ -5,11 +5,11 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [authToken, setAuthToken] = useState(() => {
-    return localStorage.getItem('aura_auth_token') || null;
+    return localStorage.getItem('vastra_auth_token') || localStorage.getItem('aura_auth_token') || null;
   });
 
   const [currentUser, setCurrentUser] = useState(() => {
-    const saved = localStorage.getItem('aura_user');
+    const saved = localStorage.getItem('vastra_user') || localStorage.getItem('aura_user');
     try {
       return saved ? JSON.parse(saved) : null;
     } catch {
@@ -48,6 +48,8 @@ export function AuthProvider({ children }) {
   const login = (token, user) => {
     setAuthToken(token);
     setCurrentUser(user);
+    localStorage.setItem('vastra_auth_token', token);
+    localStorage.setItem('vastra_user', JSON.stringify(user));
     localStorage.setItem('aura_auth_token', token);
     localStorage.setItem('aura_user', JSON.stringify(user));
   };
@@ -62,6 +64,8 @@ export function AuthProvider({ children }) {
     } finally {
       setAuthToken(null);
       setCurrentUser(null);
+      localStorage.removeItem('vastra_auth_token');
+      localStorage.removeItem('vastra_user');
       localStorage.removeItem('aura_auth_token');
       localStorage.removeItem('aura_user');
     }
@@ -69,14 +73,25 @@ export function AuthProvider({ children }) {
 
   const updateUser = (userData) => {
     setCurrentUser(userData);
+    localStorage.setItem('vastra_user', JSON.stringify(userData));
     localStorage.setItem('aura_user', JSON.stringify(userData));
   };
 
+  const isAdmin = Boolean(
+    currentUser?.role === 'ROLE_ADMIN' ||
+    currentUser?.role === 'ADMIN' ||
+    currentUser?.roles?.includes('ROLE_ADMIN') ||
+    currentUser?.roles?.includes('ADMIN')
+  );
+
   const value = {
     currentUser,
+    user: currentUser,
     authToken,
     isAuthenticated: Boolean(authToken && currentUser),
     isAuthLoading,
+    loading: isAuthLoading,
+    isAdmin,
     login,
     logout,
     updateUser,

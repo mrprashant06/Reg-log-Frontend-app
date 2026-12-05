@@ -1,0 +1,417 @@
+/* ==========================================================================
+   VASTRA LUXURY FASHION ANIMATIONS & MICRO-INTERACTIONS
+   Hardware-Accelerated 60FPS CSS Transitions, Lazy Loading, and Reveal Effects
+   ========================================================================== */
+
+/* Shimmer Keyframe for Loading Skeletons */
+@keyframes auraShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.aura-skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #F3F4F6 0%,
+    #E5E7EB 50%,
+    #F3F4F6 100%
+  );
+  background-size: 200% 100%;
+  animation: auraShimmer 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  border-radius: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   1. Smart Lazy Image Container & Fade-In Transitions
+   -------------------------------------------------------------------------- */
+.aura-lazy-img-container {
+  position: relative;
+  overflow: hidden;
+  background-color: #F5F5F7;
+  display: block;
+  width: 100%;
+}
+
+.aura-lazy-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.02);
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.aura-lazy-img.loaded {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.aura-lazy-placeholder {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+
+.aura-lazy-placeholder.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Fallback SVG styling */
+.aura-fallback-svg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #F8F9FA;
+  color: #9CA3AF;
+  width: 100%;
+  height: 100%;
+  font-family: 'Outfit', sans-serif;
+  letter-spacing: 0.15em;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+   2. Scroll Reveal Animations (Intersection Observer Hook Powered)
+   -------------------------------------------------------------------------- */
+.aura-reveal {
+  opacity: 0;
+  will-change: transform, opacity;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Reveal Variations */
+.aura-reveal-fade-up {
+  transform: translateY(28px);
+}
+.aura-reveal-fade-up.revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.aura-reveal-fade-down {
+  transform: translateY(-28px);
+}
+.aura-reveal-fade-down.revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.aura-reveal-fade-in {
+  transform: none;
+}
+.aura-reveal-fade-in.revealed {
+  opacity: 1;
+}
+
+.aura-reveal-scale-in {
+  transform: scale(0.95);
+}
+.aura-reveal-scale-in.revealed {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.aura-reveal-slide-left {
+  transform: translateX(30px);
+}
+.aura-reveal-slide-left.revealed {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.aura-reveal-slide-right {
+  transform: translateX(-30px);
+}
+.aura-reveal-slide-right.revealed {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* --------------------------------------------------------------------------
+   3. Page Transitions
+   -------------------------------------------------------------------------- */
+@keyframes auraPageEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.aura-page-transition {
+  animation: auraPageEnter 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: opacity, transform;
+}
+
+/* --------------------------------------------------------------------------
+   4. Navigation & Header Animations
+   -------------------------------------------------------------------------- */
+/* Animated Underline on Nav Links */
+.aura-nav-item {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+
+.aura-nav-item::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 100%;
+  height: 1.5px;
+  background-color: #111111;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.aura-nav-item:hover::after,
+.aura-nav-item.active::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Badge Pop Animation on Cart / Wishlist Count Change */
+@keyframes auraBadgePop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.aura-icon-badge.pop {
+  animation: auraBadgePop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Heart Pulse Animation for Wishlist Toggle */
+@keyframes auraHeartPop {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.35);
+  }
+  60% {
+    transform: scale(0.9);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.aura-heart-pulse {
+  animation: auraHeartPop 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Variant Colour & Size Selection Blink Feedback */
+@keyframes auraVariantBlink {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.96);
+    box-shadow: 0 0 0 0 rgba(17, 17, 17, 0.32);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.03);
+    box-shadow: 0 0 0 6px rgba(17, 17, 17, 0.14);
+  }
+  70% {
+    opacity: 0.72;
+    transform: scale(0.99);
+    box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(17, 17, 17, 0);
+  }
+}
+
+.aura-variant-blink {
+  animation: auraVariantBlink 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes auraSummaryBlink {
+  0% {
+    opacity: 0.25;
+    background-color: #EFEFEF;
+    border-color: #111111;
+  }
+  45% {
+    opacity: 1;
+    background-color: #F4F4F5;
+    border-color: #111111;
+  }
+  100% {
+    opacity: 1;
+    background-color: #FAFAFA;
+    border-color: #E5E5E5;
+  }
+}
+
+.aura-summary-blink {
+  animation: auraSummaryBlink 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes auraGalleryBlink {
+  0% {
+    opacity: 0.32;
+    filter: brightness(1.08);
+    transform: scale(0.992);
+  }
+  50% {
+    opacity: 0.85;
+    filter: brightness(1.03);
+    transform: scale(1.008);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+    transform: scale(1);
+  }
+}
+
+.aura-gallery-blink {
+  animation: auraGalleryBlink 0.52s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* MegaMenu Smooth Slide and Fade */
+@keyframes auraMegaMenuEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.aura-mega-menu {
+  animation: auraMegaMenuEnter 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Search Overlay Smooth Dropdown */
+@keyframes auraSearchDropdown {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.aura-search-overlay {
+  animation: auraSearchDropdown 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* --------------------------------------------------------------------------
+   5. Button & Selector Micro-Interactions
+   -------------------------------------------------------------------------- */
+/* Subtle Tap / Click Feedback */
+.aura-btn,
+.aura-quick-size-btn,
+.aura-product-wishlist-btn,
+.aura-editorial-card,
+button:not(:disabled) {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.aura-btn:active,
+.aura-quick-size-btn:active,
+.aura-product-wishlist-btn:active {
+  transform: scale(0.97) !important;
+}
+
+/* Enhanced Product Card Smooth Hover */
+.aura-product-card {
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.aura-product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.08);
+}
+
+/* Dual Image Hover Zoom */
+.aura-product-card:hover .aura-product-img-primary,
+.aura-product-card:hover .aura-product-img-secondary {
+  transform: scale(1.045);
+}
+
+/* Filter Chip / Color Dot Ripple */
+.aura-color-dot {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+
+.aura-color-dot:hover {
+  transform: scale(1.25);
+  box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3px #111111;
+}
+
+/* --------------------------------------------------------------------------
+   6. Accessibility: Reduced Motion (prefers-reduced-motion)
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .aura-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .aura-lazy-img {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .aura-product-card:hover {
+    transform: none !important;
+  }
+
+  .aura-product-card:hover .aura-product-img-primary,
+  .aura-product-card:hover .aura-product-img-secondary {
+    transform: none !important;
+  }
+
+  .aura-page-transition {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

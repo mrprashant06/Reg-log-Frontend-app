@@ -30,8 +30,7 @@
   left: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .aura-product-img-primary {
@@ -42,15 +41,24 @@
 .aura-product-img-secondary {
   opacity: 0;
   z-index: 2;
+  pointer-events: none;
 }
 
 .aura-product-card:hover .aura-product-img-secondary {
   opacity: 1;
-  transform: scale(1.03);
 }
 
-.aura-product-card:hover .aura-product-img-primary {
-  transform: scale(1.03);
+.aura-product-img-primary .aura-lazy-img,
+.aura-product-img-secondary .aura-lazy-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease;
+}
+
+.aura-product-card:hover .aura-product-img-primary .aura-lazy-img,
+.aura-product-card:hover .aura-product-img-secondary .aura-lazy-img {
+  transform: scale(1.045);
 }
 
 /* Wishlist Heart Button on Card */
@@ -330,6 +338,17 @@
   animation: auraFadeIn 0.25s ease;
 }
 
+html[data-theme='dark'] .aura-search-overlay {
+  background-color: rgba(13, 15, 20, 0.98);
+}
+
+html[data-theme='dark'] .aura-product-wishlist-btn,
+html[data-theme='dark'] .aura-product-badge,
+html[data-theme='dark'] .aura-quick-add-drawer {
+  background-color: rgba(13, 15, 20, 0.92);
+  color: var(--aura-text);
+}
+
 @keyframes auraFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -378,4 +397,472 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 2rem;
+}
+
+/* ==========================================================================
+   VASTRA AI CONCIERGE WIDGET (Light & Dark Mode Native)
+   ========================================================================== */
+.vastra-ai-root {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+  font-family: var(--aura-font-primary);
+}
+
+.vastra-ai-launcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 1rem 0.45rem 0.45rem;
+  background-color: var(--aura-btn-bg);
+  color: var(--aura-btn-text);
+  border: 1px solid var(--aura-border-dark);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.vastra-ai-launcher:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+}
+
+.vastra-ai-launcher-avatar-wrap,
+.vastra-ai-avatar-ring {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #F6F4EF;
+  border: 1.5px solid var(--aura-border-dark);
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+.vastra-ai-launcher-avatar,
+.vastra-ai-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.vastra-ai-status-dot {
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #22C55E;
+  border: 2px solid var(--aura-bg);
+}
+
+.vastra-ai-launcher-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  line-height: 1.2;
+}
+
+.vastra-ai-launcher-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.vastra-ai-launcher-sub {
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.vastra-ai-drawer {
+  width: 390px;
+  max-width: calc(100vw - 24px);
+  height: 580px;
+  max-height: calc(100vh - 108px);
+  background-color: var(--aura-bg);
+  color: var(--aura-text);
+  border: 1px solid var(--aura-border-dark);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: auraFadeIn 0.2s ease;
+}
+
+.vastra-ai-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+  background-color: var(--aura-bg-subtle);
+  border-bottom: 1px solid var(--aura-border);
+}
+
+.vastra-ai-brand {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--aura-text);
+}
+
+.vastra-ai-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border: 1px solid var(--aura-border);
+  background-color: var(--aura-bg);
+  color: var(--aura-text-muted);
+}
+
+.vastra-ai-subtitle {
+  margin: 2px 0 0 0;
+  font-size: 0.72rem;
+  color: var(--aura-text-muted);
+}
+
+.vastra-ai-icon-btn {
+  background: none;
+  border: none;
+  color: var(--aura-text-muted);
+  cursor: pointer;
+  padding: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vastra-ai-icon-btn:hover {
+  color: var(--aura-text);
+}
+
+.vastra-ai-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.65rem 0.85rem;
+  background-color: var(--aura-bg);
+  border-bottom: 1px solid var(--aura-border);
+}
+
+.vastra-ai-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  background-color: var(--aura-bg-subtle);
+  color: var(--aura-text);
+  border: 1px solid var(--aura-border);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.vastra-ai-chip:hover {
+  border-color: var(--aura-border-dark);
+  background-color: var(--aura-bg-hover);
+}
+
+.vastra-ai-order-search {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.55rem 0.85rem;
+  background-color: var(--aura-bg-subtle);
+  border-bottom: 1px solid var(--aura-border);
+}
+
+.vastra-ai-order-search-input {
+  flex: 1;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.75rem;
+  border: 1px solid var(--aura-border-dark);
+  background-color: var(--aura-bg);
+  color: var(--aura-text);
+  outline: none;
+}
+
+.vastra-ai-order-search-btn {
+  padding: 0 0.75rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  background-color: var(--aura-btn-bg);
+  color: var(--aura-btn-text);
+  border: 1px solid var(--aura-btn-bg);
+  cursor: pointer;
+}
+
+.vastra-ai-feed {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.vastra-ai-welcome-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  background-color: var(--aura-bg-subtle);
+  border: 1px solid var(--aura-border);
+  margin-bottom: 0.45rem;
+}
+
+.vastra-ai-welcome-img {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: #F6F4EF;
+  border: 1px solid var(--aura-border-dark);
+  flex-shrink: 0;
+}
+
+.vastra-ai-welcome-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vastra-ai-welcome-copy strong {
+  font-size: 0.76rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--aura-text);
+}
+
+.vastra-ai-welcome-copy span {
+  font-size: 0.78rem;
+  color: var(--aura-text-muted);
+}
+
+.vastra-ai-msg-row {
+  display: flex;
+  flex-direction: column;
+}
+
+.vastra-ai-msg-row.user {
+  align-items: flex-end;
+}
+
+.vastra-ai-msg-row.assistant {
+  align-items: flex-start;
+}
+
+.vastra-ai-bubble {
+  max-width: 92%;
+  padding: 0.7rem 0.85rem;
+  font-size: 0.79rem;
+  line-height: 1.5;
+}
+
+.vastra-ai-bubble.user {
+  background-color: var(--aura-btn-bg);
+  color: var(--aura-btn-text);
+}
+
+.vastra-ai-bubble.assistant {
+  background-color: var(--aura-bg-subtle);
+  color: var(--aura-text);
+  border: 1px solid var(--aura-border);
+}
+
+.vastra-ai-bubble-text {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.vastra-ai-cards-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.vastra-ai-item-card,
+.vastra-ai-order-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem;
+  background-color: var(--aura-bg);
+  color: var(--aura-text);
+  border: 1px solid var(--aura-border);
+  text-align: left;
+  cursor: pointer;
+}
+
+.vastra-ai-order-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.vastra-ai-item-card:hover,
+.vastra-ai-order-card:hover {
+  border-color: var(--aura-border-dark);
+}
+
+.vastra-ai-item-thumb {
+  width: 42px;
+  height: 52px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.vastra-ai-item-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.vastra-ai-item-brand {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--aura-text-muted);
+}
+
+.vastra-ai-item-name {
+  font-size: 0.74rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vastra-ai-item-price-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.73rem;
+}
+
+.vastra-ai-discount-tag {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--aura-sale);
+}
+
+.vastra-ai-order-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.74rem;
+}
+
+.vastra-ai-status-pill {
+  font-size: 0.62rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  background-color: var(--aura-bg-subtle);
+  border: 1px solid var(--aura-border);
+}
+
+.vastra-ai-order-sub {
+  display: flex;
+  gap: 0.4rem;
+  font-size: 0.71rem;
+  color: var(--aura-text-muted);
+}
+
+.vastra-ai-order-ref {
+  font-size: 0.66rem;
+  color: var(--aura-text-muted);
+}
+
+.vastra-ai-msg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+}
+
+.vastra-ai-inline-action {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background-color: var(--aura-bg);
+  color: var(--aura-text);
+  border: 1px solid var(--aura-border-dark);
+  cursor: pointer;
+}
+
+.vastra-ai-inline-action:hover {
+  background-color: var(--aura-btn-bg);
+  color: var(--aura-btn-text);
+}
+
+.vastra-ai-typing {
+  font-size: 0.74rem;
+  color: var(--aura-text-muted);
+  font-style: italic;
+}
+
+.vastra-ai-composer {
+  display: flex;
+  align-items: stretch;
+  border-top: 1px solid var(--aura-border);
+  background-color: var(--aura-bg);
+}
+
+.vastra-ai-input {
+  flex: 1;
+  border: none !important;
+  outline: none;
+  padding: 0.8rem 0.9rem;
+  font-size: 0.79rem;
+  background-color: var(--aura-bg);
+  color: var(--aura-text);
+}
+
+.vastra-ai-send-btn {
+  padding: 0 1rem;
+  background-color: var(--aura-btn-bg);
+  color: var(--aura-btn-text);
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vastra-ai-send-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 520px) {
+  .vastra-ai-root {
+    bottom: 12px;
+    right: 12px;
+  }
+  .vastra-ai-drawer {
+    height: 75vh;
+  }
 }

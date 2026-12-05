@@ -10,7 +10,7 @@ export default function BrandHeader({ theme = 'violet', badgeText, title, subtit
         ) : (
           <ShieldCheck size={14} className="badge-icon" />
         )}
-        <span>{badgeText || 'AURA PLATFORM'}</span>
+        <span>{badgeText || 'VASTRA ATELIER'}</span>
       </div>
       <h1 className="brand-title">{title}</h1>
       {subtitle && <p className="brand-subtitle">{subtitle}</p>}

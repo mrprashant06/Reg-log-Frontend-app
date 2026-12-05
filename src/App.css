@@ -304,34 +304,26 @@
   height: 56px;
   text-align: center;
   font-size: 1.4rem;
-  font-weight: 700;
-  font-family: var(--font-display);
-  color: #ffffff;
-  background: rgba(13, 17, 34, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+  font-weight: 600;
+  font-family: var(--aura-font-primary);
+  color: var(--aura-text);
+  background: var(--aura-bg-subtle);
+  border: 1px solid var(--aura-border-dark);
+  border-radius: 0;
   outline: none;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.2s ease;
 }
 
-.theme-violet .otp-box:focus {
-  border-color: rgba(217, 70, 239, 0.85);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.4),
-              0 0 0 3px rgba(139, 92, 246, 0.4);
-  transform: translateY(-2px);
-}
-
+.theme-violet .otp-box:focus,
 .theme-cyan .otp-box:focus {
-  border-color: rgba(6, 182, 212, 0.85);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.4),
-              0 0 0 3px rgba(6, 182, 212, 0.4);
-  transform: translateY(-2px);
+  border-color: var(--aura-border-dark);
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.25);
+  transform: translateY(-1px);
 }
 
 .otp-box.filled {
-  border-color: rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--aura-border-dark);
+  background: var(--aura-bg);
 }
 
 .otp-actions-bar {

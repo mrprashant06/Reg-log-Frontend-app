@@ -12,8 +12,18 @@ import {
   Eye,
   ChevronDown,
   ChevronUp,
+  CreditCard,
 } from 'lucide-react';
-import { cancelOrder, returnOrder } from '../services/api';
+import {
+  cancelOrder,
+  returnOrder,
+  initiatePayuPayment,
+} from '../services/api';
+import {
+  canRetryOrderPayment,
+  navigateToPayuGateway,
+} from '../utils/paymentHelpers';
+import LazyImage from './common/LazyImage';
 
 export default function OrderCard({ order, authToken, onOrderUpdated }) {
   const navigate = useNavigate();
@@ -23,6 +33,8 @@ export default function OrderCard({ order, authToken, onOrderUpdated }) {
   const [showReturnPrompt, setShowReturnPrompt] = useState(false);
   const [reason, setReason] = useState('');
   const [actionError, setActionError] = useState('');
+  const [retryLoading, setRetryLoading] = useState(false);
+  const [paymentMsg, setPaymentMsg] = useState('');
 
   const formatPrice = (val) => {
     if (val === undefined || val === null) return '₹0';
@@ -54,7 +66,8 @@ export default function OrderCard({ order, authToken, onOrderUpdated }) {
     }
   };
 
-  const statusInfo = getStatusBadge(order.status);
+  const orderStatus = order.orderStatus || order.status || 'ORDER_PLACED';
+  const statusInfo = getStatusBadge(orderStatus);
   const StatusIcon = statusInfo.icon;
 
   const handleCancel = async () => {
@@ -89,11 +102,28 @@ export default function OrderCard({ order, authToken, onOrderUpdated }) {
 
   const trackingSteps = [
     { label: 'Placed', active: true },
-    { label: 'Confirmed', active: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.status) },
-    { label: 'Shipped', active: ['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.status) },
-    { label: 'Out for Delivery', active: ['OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.status) },
-    { label: 'Delivered', active: order.status === 'DELIVERED' },
+    { label: 'Confirmed', active: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(orderStatus) },
+    { label: 'Shipped', active: ['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(orderStatus) },
+    { label: 'Out for Delivery', active: ['OUT_FOR_DELIVERY', 'DELIVERED'].includes(orderStatus) },
+    { label: 'Delivered', active: orderStatus === 'DELIVERED' },
   ];
+
+  const isPaymentPending = canRetryOrderPayment(order);
+
+  const handleRetryPayment = async () => {
+    try {
+      setRetryLoading(true);
+      setActionError('');
+      setPaymentMsg('');
+
+      const payuData = await initiatePayuPayment(order.id, authToken);
+      navigateToPayuGateway(navigate, payuData, '/orders');
+    } catch (err) {
+      setActionError(err.message || 'Failed to initiate payment retry');
+    } finally {
+      setRetryLoading(false);
+    }
+  };
 
   return (
     <div
@@ -141,6 +171,24 @@ export default function OrderCard({ order, authToken, onOrderUpdated }) {
               {formatPrice(order.totalAmount)}
             </span>
           </div>
+
+          <div>
+            <span style={{ fontSize: '0.7rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#707070', display: 'block' }}>
+              PAYMENT
+            </span>
+            <span
+              style={{
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                color: (order.paymentStatus === 'PAID' || order.paymentStatus === 'SUCCESS') ? '#287D46' : '#B45309',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+              }}
+            >
+              {order.paymentMethod || 'COD'} ({order.paymentStatus || 'PENDING'})
+            </span>
+          </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -177,7 +225,7 @@ export default function OrderCard({ order, authToken, onOrderUpdated }) {
       </div>
 
       {/* Stepper Tracking Bar */}
-      {order.status !== 'CANCELLED' && (
+      {orderStatus !== 'CANCELLED' && (
         <div style={{ padding: '1.5rem', borderBottom: '1px solid #E5E5E5', backgroundColor: '#FFFFFF' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative' }}>
             {trackingSteps.map((step, idx) => (
@@ -210,6 +258,20 @@ export default function OrderCard({ order, authToken, onOrderUpdated }) {
         </div>
       )}
 
+      {/* Error alert if any action fails */}
+      {actionError && (
+        <div style={{ padding: '0.75rem 1.5rem', backgroundColor: '#FDE8E8', color: '#C62828', fontSize: '0.75rem' }}>
+          {actionError}
+        </div>
+      )}
+
+      {/* Payment Success alert */}
+      {paymentMsg && (
+        <div style={{ padding: '0.75rem 1.5rem', backgroundColor: '#DEF7EC', color: '#03543F', fontSize: '0.75rem' }}>
+          {paymentMsg}
+        </div>
+      )}
+
       {/* Item Rows Preview */}
       <div style={{ padding: '1.5rem' }}>
         {order.items?.map((item) => (
@@ -223,30 +285,55 @@ export default function OrderCard({ order, authToken, onOrderUpdated }) {
               borderBottom: '1px solid #F7F7F7',
             }}
           >
-            <img
+            <LazyImage
               src={item.productImageUrl || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=800&auto=format&fit=crop'}
               alt={item.productName}
-              style={{ width: '60px', height: '80px', objectFit: 'cover' }}
+              aspectRatio="3 / 4"
+              style={{ width: '60px', height: '80px', flexShrink: 0 }}
             />
             <div style={{ flex: 1 }}>
               <span style={{ fontSize: '0.7rem', color: '#707070', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                {item.productBrand || 'AURA'}
+                {item.productBrand || 'VASTRA'}
               </span>
               <h4 style={{ fontSize: '0.85rem', fontWeight: 500, margin: '2px 0 4px 0' }}>
                 {item.productName}
               </h4>
               <span style={{ fontSize: '0.75rem', color: '#707070' }}>
-                Size: {item.selectedSize || 'M'} | Qty: {item.quantity}
+                Size: {item.selectedSize || 'M'} | Qty: {item.quantity} {item.unitPrice && `| ${formatPrice(item.unitPrice)} each`}
               </span>
             </div>
-            <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>
-              {formatPrice(item.totalPrice)}
-            </span>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>
+                {formatPrice(item.totalPrice || item.subtotal || ((item.unitPrice || 0) * item.quantity))}
+              </span>
+            </div>
           </div>
         ))}
 
         {/* Action Buttons */}
-        <div style={{ display: 'flex', gap: '1rem', marginTop: '1.25rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '1rem', marginTop: '1.25rem', justifyContent: 'flex-end', flexWrap: 'wrap', alignItems: 'center' }}>
+          {isPaymentPending && (
+            <button
+              type="button"
+              onClick={handleRetryPayment}
+              disabled={retryLoading}
+              className="aura-btn aura-btn-primary"
+              style={{
+                padding: '0.5rem 1.25rem',
+                fontSize: '0.72rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                backgroundColor: '#111111',
+                color: '#FFFFFF',
+              }}
+            >
+              <CreditCard size={13} />
+              {retryLoading ? 'INITIALIZING...' : 'RETRY PAYMENT'}
+            </button>
+          )}
+
           <button
             onClick={() => navigate(`/orders/${order.id}`)}
             className="aura-btn aura-btn-secondary"
@@ -255,7 +342,7 @@ export default function OrderCard({ order, authToken, onOrderUpdated }) {
             ORDER DETAILS & INVOICE
           </button>
 
-          {['ORDER_PLACED', 'CONFIRMED'].includes(order.status) && (
+          {['ORDER_PLACED', 'CONFIRMED'].includes(orderStatus) && (
             <button
               onClick={() => setShowCancelPrompt(true)}
               className="aura-btn aura-btn-secondary"
@@ -265,7 +352,7 @@ export default function OrderCard({ order, authToken, onOrderUpdated }) {
             </button>
           )}
 
-          {order.status === 'DELIVERED' && (
+          {orderStatus === 'DELIVERED' && (
             <button
               onClick={() => setShowReturnPrompt(true)}
               className="aura-btn aura-btn-secondary"

@@ -1,99 +1,116 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import LazyImage from './common/LazyImage';
 
 const MEGA_MENUS = {
   WOMAN: {
     columns: [
       {
-        title: 'New & Featured',
+        title: 'Ready To Wear',
         links: [
-          { label: 'New Arrivals', to: '/products?gender=WOMEN&sort=newest' },
-          { label: 'Best Sellers', to: '/products?gender=WOMEN&sort=popularity' },
-          { label: 'The Edit: Monochrome', to: '/products?gender=WOMEN' },
-          { label: 'Party & Evening', to: '/products?gender=WOMEN' },
+          { label: 'Dresses', to: '/women?categorySlug=women-dresses' },
+          { label: 'Tops', to: '/women?categorySlug=women-tops' },
+          { label: 'T-Shirts', to: '/women?categorySlug=women-t-shirts' },
+          { label: 'Shirts & Blouses', to: '/women?categorySlug=women-shirts' },
         ]
       },
       {
-        title: 'Clothing',
+        title: 'Bottoms & Co-ords',
         links: [
-          { label: 'Dresses & Jumpsuits', to: '/products?gender=WOMEN' },
-          { label: 'Tops & Knits', to: '/products?gender=WOMEN' },
-          { label: 'Shirts & Blouses', to: '/products?gender=WOMEN' },
-          { label: 'Trousers & Skirts', to: '/products?gender=WOMEN' },
-          { label: 'Blazers & Outerwear', to: '/products?gender=WOMEN' },
+          { label: 'Jeans & Denim', to: '/women?categorySlug=women-jeans' },
+          { label: 'Trousers & Palazzos', to: '/women?categorySlug=women-trousers' },
+          { label: 'Skirts', to: '/women?categorySlug=women-skirts' },
+          { label: 'Co-ord Sets', to: '/women?categorySlug=women-co-ord-sets' },
+          { label: 'Jumpsuits', to: '/women?categorySlug=women-jumpsuits' },
         ]
       },
       {
-        title: 'Shoes & Accessories',
+        title: 'Indian & Festive',
         links: [
-          { label: 'Leather Boots', to: '/products?category=shoes' },
-          { label: 'Minimalist Heels', to: '/products?category=shoes' },
-          { label: 'Crossbody Bags', to: '/products?category=accessories' },
-          { label: 'Jewelry & Watches', to: '/products?category=watches' },
-          { label: 'Sunglasses', to: '/products?category=accessories' },
+          { label: 'Kurtis & Tunics', to: '/women?categorySlug=women-kurtis' },
+          { label: 'Ethnic Sets & Lehengas', to: '/women?categorySlug=women-ethnic-wear' },
+          { label: 'Handcrafted Sarees', to: '/women?categorySlug=women-sarees' },
         ]
       },
       {
-        title: 'Collections',
+        title: 'Outerwear & Knit',
         links: [
-          { label: 'Studio Autumn/Winter', to: '/products?gender=WOMEN' },
-          { label: 'Pure Cashmere', to: '/products?gender=WOMEN' },
-          { label: 'Modern Tailoring', to: '/products?gender=WOMEN' },
-          { label: 'Sustainable Care', to: '/products?gender=WOMEN' },
+          { label: 'Jackets & Trench Coats', to: '/women?categorySlug=women-jackets' },
+          { label: 'Sweaters & Cardigans', to: '/women?categorySlug=women-sweaters' },
+          { label: 'Hoodies & Fleece', to: '/women?categorySlug=women-hoodies' },
+        ]
+      },
+      {
+        title: 'Shoes & Bags',
+        links: [
+          { label: 'Sculptural Heels', to: '/women?categorySlug=women-heels' },
+          { label: 'Court Sneakers', to: '/women?categorySlug=women-sneakers' },
+          { label: 'Ballerina Flats & Mules', to: '/women?categorySlug=women-flats' },
+          { label: 'Leather Handbags', to: '/women?categorySlug=women-handbags' },
+          { label: 'Jewellery & Accessories', to: '/women?categorySlug=women-jewellery-accessories' },
         ]
       }
     ],
     spotlight: {
       image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=800&auto=format&fit=crop',
-      title: 'THE COUTURE SUIT',
-      subtitle: 'VIEW EDITORIAL',
-      link: '/products?gender=WOMEN'
+      title: 'FEMME COLLECTION 2026',
+      subtitle: 'EXPLORE ALL 20 CATEGORIES',
+      link: '/women'
     }
   },
   MAN: {
     columns: [
       {
-        title: 'New & Featured',
+        title: 'Tops & Knits',
         links: [
-          { label: 'New Arrivals', to: '/products?gender=MEN&sort=newest' },
-          { label: 'Editorial Collection', to: '/products?gender=MEN' },
-          { label: 'Formal Wardrobe', to: '/products?gender=MEN' },
-          { label: 'Smart Casual', to: '/products?gender=MEN' },
+          { label: 'T-Shirts', to: '/men?categorySlug=men-t-shirts' },
+          { label: 'Shirts & Overshirts', to: '/men?categorySlug=men-shirts' },
+          { label: 'Polo T-Shirts', to: '/men?categorySlug=men-polo-t-shirts' },
+          { label: 'Hoodies & Sweatshirts', to: '/men?categorySlug=men-hoodies-sweatshirts' },
         ]
       },
       {
-        title: 'Clothing',
+        title: 'Trousers & Denim',
         links: [
-          { label: 'Tailored Suits & Blazers', to: '/products?gender=MEN' },
-          { label: 'Crisp Cotton Shirts', to: '/products?gender=MEN' },
-          { label: 'Merino Knitwear', to: '/products?gender=MEN' },
-          { label: 'Chinos & Pleated Pants', to: '/products?gender=MEN' },
-          { label: 'Selvedge Denim', to: '/products?gender=MEN' },
+          { label: 'Selvedge Jeans', to: '/men?categorySlug=men-jeans' },
+          { label: 'Tailored Trousers', to: '/men?categorySlug=men-trousers' },
+          { label: 'Cargo Pants', to: '/men?categorySlug=men-cargo-pants' },
+          { label: 'Resort Shorts', to: '/men?categorySlug=men-shorts' },
         ]
       },
       {
-        title: 'Shoes & Accessories',
+        title: 'Tailoring & Outerwear',
         links: [
-          { label: 'Leather Loafers', to: '/products?category=shoes' },
-          { label: 'Minimalist Sneakers', to: '/products?category=shoes' },
-          { label: 'Swiss Chronographs', to: '/products?category=watches' },
-          { label: 'Leather Wallets & Belts', to: '/products?category=accessories' },
+          { label: 'Italian Blazers', to: '/men?categorySlug=men-blazers' },
+          { label: 'Two-Piece Suits', to: '/men?categorySlug=men-suits' },
+          { label: 'Leather & Trench Jackets', to: '/men?categorySlug=men-jackets' },
+          { label: 'Ethnic Kurtas & Bandhgalas', to: '/men?categorySlug=men-ethnic-wear' },
         ]
       },
       {
-        title: 'Editions',
+        title: 'Footwear Collection',
         links: [
-          { label: 'The Linen Drop', to: '/products?gender=MEN' },
-          { label: 'Italian Wool Classics', to: '/products?gender=MEN' },
-          { label: 'Urban Minimalist', to: '/products?gender=MEN' },
+          { label: 'Calfskin Sneakers', to: '/men?categorySlug=men-sneakers' },
+          { label: 'Goodyear Formal Shoes', to: '/men?categorySlug=men-formal-shoes' },
+          { label: 'Suede Casual Loafers', to: '/men?categorySlug=men-casual-shoes' },
+          { label: 'Leather Slide Sandals', to: '/men?categorySlug=men-sandals' },
+        ]
+      },
+      {
+        title: 'Luxury Accessories',
+        links: [
+          { label: 'Automatic Watches', to: '/men?categorySlug=men-watches' },
+          { label: 'Bridle Leather Belts', to: '/men?categorySlug=men-belts' },
+          { label: 'RFID Slim Wallets', to: '/men?categorySlug=men-wallets' },
+          { label: 'Leather Bags & Eyewear', to: '/men?categorySlug=men-bags-accessories' },
         ]
       }
     ],
     spotlight: {
       image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?q=80&w=800&auto=format&fit=crop',
-      title: 'SUPER 130S MERINO',
-      subtitle: 'DISCOVER NOW',
-      link: '/products?gender=MEN'
+      title: 'HOMME WARDROBE 2026',
+      subtitle: 'EXPLORE ALL 20 CATEGORIES',
+      link: '/men'
     }
   },
   'NEW COLLECTION': {
@@ -210,7 +227,12 @@ export default function MegaMenu({ activeTab, onClose }) {
 
         {data.spotlight && (
           <Link to={data.spotlight.link} className="aura-megamenu-spotlight" onClick={onClose}>
-            <img src={data.spotlight.image} alt={data.spotlight.title} />
+            <LazyImage
+              src={data.spotlight.image}
+              alt={data.spotlight.title}
+              aspectRatio="3 / 4"
+              eager={true}
+            />
             <div className="aura-megamenu-spotlight-caption">
               <h5>{data.spotlight.title}</h5>
               <span>{data.spotlight.subtitle}</span>

@@ -6,35 +6,24 @@ import {
   Lock,
   Eye,
   EyeOff,
-  KeyRound,
-  ArrowRight,
-  RotateCcw,
   Clock,
   CheckCircle2,
   AlertCircle,
+  Shield,
+  ArrowRight,
   LogOut,
-  Sparkles,
-  ShieldCheck,
-  Database,
-  Key,
-  ShoppingBag,
-  ShoppingCart,
-  Package,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
-import BackgroundOrbs from '../components/BackgroundOrbs';
-import BrandHeader from '../components/BrandHeader';
+import CustomerHeader from '../components/CustomerHeader';
 import OtpInput from '../components/OtpInput';
-import PasswordRequirements from '../components/PasswordRequirements';
-import { sendOtp, loginUser, logoutUser, changePassword } from '../services/api';
+import ThemeToggle from '../components/ThemeToggle';
+import { sendOtp, loginUser } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { login, logout, currentUser: authContextUser, authToken: authContextToken } = useAuth();
+  const { login, logout, currentUser, authToken, isAdmin } = useAuth();
 
-  // Identifier state with real-time Email vs Phone auto-detection
   const [identifier, setIdentifier] = useState('');
   const [authMode, setAuthMode] = useState('PASSWORD'); // 'PASSWORD' | 'OTP'
   const [password, setPassword] = useState('');
@@ -45,42 +34,20 @@ export default function LoginPage() {
   const [otpSent, setOtpSent] = useState(false);
   const [timer, setTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
-  const [otpPreview, setOtpPreview] = useState(null);
 
-  // User session state
-  const [currentUser, setCurrentUser] = useState(authContextUser);
-  const [authToken, setAuthToken] = useState(authContextToken);
-
-  useEffect(() => {
-    if (authContextUser) setCurrentUser(authContextUser);
-    if (authContextToken) setAuthToken(authContextToken);
-  }, [authContextUser, authContextToken]);
-
-  // Change Password state (within Dashboard)
-  const [showChangePasswordSection, setShowChangePasswordSection] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmNewPassword, setConfirmNewPassword] = useState('');
-  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
-  const [changePasswordLoading, setChangePasswordLoading] = useState(false);
-  const [changePasswordMsg, setChangePasswordMsg] = useState('');
-  const [changePasswordError, setChangePasswordError] = useState('');
-
-  // Feedback & Loading state
+  // UI State
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  // Check for pre-filled identifier from successful Sign Up or Password Reset
+  // Pre-fill from registration
   useEffect(() => {
     if (location.state?.prefillIdentifier) {
       setIdentifier(location.state.prefillIdentifier);
       if (location.state.justRegistered) {
-        setSuccessMsg(`Welcome to AURA! Account ready for ${location.state.prefillIdentifier}. Please sign in.`);
+        setSuccessMsg(`Welcome to VASTRA! Account ready for ${location.state.prefillIdentifier}. Please sign in.`);
       } else if (location.state.justReset) {
-        setSuccessMsg(`Password successfully updated for ${location.state.prefillIdentifier}. Please log in.`);
+        setSuccessMsg(`Password successfully updated. Please log in.`);
       }
     }
   }, [location.state]);
@@ -118,45 +85,45 @@ export default function LoginPage() {
     setSuccessMsg('');
 
     if (!identifier.trim()) {
-      setErrorMsg('Please enter your Email or Phone Number first.');
+      setErrorMsg('Please enter your registered email or phone number first.');
       return;
     }
 
     try {
       setLoading(true);
       const res = await sendOtp(identifier.trim(), 'LOGIN');
+      setAuthMode('OTP');
+      setOtpCode('');
       setOtpSent(true);
       setTimer(60);
       setCanResend(false);
-      setOtpCode('');
-      setOtpPreview(res.otp || null);
-      setSuccessMsg(res.message || `Login OTP sent to ${identifier}`);
+      setSuccessMsg(res.message || `6-digit verification code sent to ${identifier.trim()}`);
     } catch (err) {
-      setErrorMsg(err.message || 'Failed to dispatch verification code');
+      setErrorMsg(err.message || 'Failed to dispatch verification OTP.');
     } finally {
       setLoading(false);
     }
   };
 
-  // Handle Login submission
-  const handleSubmit = async (e) => {
+  // Submit Login
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
 
     if (!identifier.trim()) {
-      setErrorMsg('Please enter your Email or Phone Number.');
+      setErrorMsg('Please enter your email or phone number.');
       return;
     }
 
     if (authMode === 'PASSWORD') {
       if (!password) {
-        setErrorMsg('Please enter your password.');
+        setErrorMsg('Please enter your account password.');
         return;
       }
     } else {
       if (!otpSent) {
-        setErrorMsg('Please click "Send 6-Digit OTP" to receive your login code.');
+        setErrorMsg('Please click "Send OTP" to receive your 6-digit login code.');
         return;
       }
       if (otpCode.length !== 6) {
@@ -174,26 +141,20 @@ export default function LoginPage() {
         otpCode: authMode === 'OTP' ? otpCode : null,
       });
 
-      // Celebration confetti on login success
-      try {
-        confetti({
-          particleCount: 90,
-          spread: 75,
-          origin: { y: 0.6 },
-          colors: ['#06b6d4', '#3b82f6', '#10b981', '#ffffff'],
-        });
-      } catch {
-        // Confetti fallback
-      }
-
-      setCurrentUser(result.user);
-      setAuthToken(result.token);
       login(result.token, result.user);
-      setSuccessMsg(`Welcome back, ${result.user?.fullName || 'Valued Member'}!`);
-      const target = location.state?.from || '/dashboard';
+
+      const userIsAdmin =
+        result.user?.role === 'ROLE_ADMIN' ||
+        result.user?.role === 'ADMIN' ||
+        result.user?.roles?.includes('ROLE_ADMIN') ||
+        result.user?.roles?.includes('ADMIN');
+
+      setSuccessMsg(`Welcome back, ${result.user?.fullName || 'Member'}!`);
+
+      const destination = location.state?.from || (userIsAdmin ? '/admin' : '/dashboard');
       setTimeout(() => {
-        navigate(target);
-      }, 1000);
+        navigate(destination);
+      }, 700);
     } catch (err) {
       setErrorMsg(err.message || 'Authentication failed. Please verify credentials.');
     } finally {
@@ -201,512 +162,318 @@ export default function LoginPage() {
     }
   };
 
-  // Handle Change Password (for Authenticated Users)
-  const handleChangePassword = async (e) => {
-    e.preventDefault();
-    setChangePasswordError('');
-    setChangePasswordMsg('');
-
-    if (!currentPassword) {
-      setChangePasswordError('Please enter your current password.');
-      return;
-    }
-    if (newPassword.length < 8) {
-      setChangePasswordError('New password must be at least 8 characters long.');
-      return;
-    }
-    if (!/[A-Z]/.test(newPassword)) {
-      setChangePasswordError('New password must include at least one uppercase letter (A-Z).');
-      return;
-    }
-    if (!/[a-z]/.test(newPassword)) {
-      setChangePasswordError('New password must include at least one lowercase letter (a-z).');
-      return;
-    }
-    if (!/\d/.test(newPassword)) {
-      setChangePasswordError('New password must include at least one numeric digit (0-9).');
-      return;
-    }
-    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(newPassword)) {
-      setChangePasswordError('New password must include at least one special character (!@#$%^&* etc.).');
-      return;
-    }
-    if (newPassword !== confirmNewPassword) {
-      setChangePasswordError('New password and confirmation password do not match.');
-      return;
-    }
-
-    try {
-      setChangePasswordLoading(true);
-      const res = await changePassword(
-        {
-          currentPassword,
-          newPassword,
-          confirmPassword: confirmNewPassword,
-        },
-        authToken
-      );
-      setChangePasswordMsg(res.message || 'Password changed successfully!');
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmNewPassword('');
-    } catch (err) {
-      setChangePasswordError(err.message || 'Failed to change password. Please check your current password.');
-    } finally {
-      setChangePasswordLoading(false);
-    }
-  };
-
-  // Handle Sign Out
-  const handleSignOut = async () => {
-    await logout();
-    setCurrentUser(null);
-    setAuthToken(null);
-    setPassword('');
-    setOtpCode('');
-    setOtpSent(false);
-    setOtpPreview(null);
-    setShowChangePasswordSection(false);
-    setSuccessMsg('You have been signed out safely. Token invalidated.');
-  };
-
   return (
-    <div className="page-wrapper theme-cyan">
-      <BackgroundOrbs theme="cyan" />
+    <div style={{ backgroundColor: 'var(--aura-bg)', minHeight: '100vh', color: 'var(--aura-text)' }}>
+      <CustomerHeader />
 
-      <div className="glass-container">
-        <div className="glass-card">
-          <div className="glass-content">
-            {/* Authenticated Dashboard State */}
-            {currentUser ? (
-              <div className="dashboard-card">
-                <div className="profile-avatar">
-                  {currentUser.fullName ? currentUser.fullName.charAt(0).toUpperCase() : 'U'}
-                </div>
-                <h2 className="profile-name">{currentUser.fullName}</h2>
-                <p className="profile-contact">
-                  {currentUser.email || currentUser.phone || 'Authenticated Member'}
-                </p>
-
-                {/* Account Badges & Relational Data */}
-                <div className="profile-meta-grid">
-                  <div className="meta-box">
-                    <div className="meta-label">Account ID</div>
-                    <div className="meta-value">#{currentUser.id}</div>
-                  </div>
-                  <div className="meta-box">
-                    <div className="meta-label">Role</div>
-                    <div className="meta-value" style={{ color: '#67e8f9' }}>
-                      {currentUser.role || 'ROLE_CUSTOMER'}
-                    </div>
-                  </div>
-                  <div className="meta-box">
-                    <div className="meta-label">Auth Method</div>
-                    <div className="meta-value">
-                      {currentUser.authPreference || authMode}
-                    </div>
-                  </div>
-                  <div className="meta-box">
-                    <div className="meta-label">Status</div>
-                    <div className="meta-value" style={{ color: '#34d399' }}>
-                      ● {currentUser.status || 'ACTIVE'}
-                    </div>
-                  </div>
-                </div>
-
-                {/* E-Commerce Navigation Hub */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', margin: '1.25rem 0' }}>
-                  <button
-                    type="button"
-                    className="btn-action-primary"
-                    style={{ gridColumn: 'span 2', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', height: '48px', fontSize: '0.95rem' }}
-                    onClick={() => navigate('/dashboard')}
-                  >
-                    <ShoppingBag size={18} />
-                    <span>Enter E-Commerce Store</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary-trigger"
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', height: '42px', margin: 0 }}
-                    onClick={() => navigate('/cart')}
-                  >
-                    <ShoppingCart size={16} />
-                    <span>My Cart</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary-trigger"
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', height: '42px', margin: 0 }}
-                    onClick={() => navigate('/orders')}
-                  >
-                    <Package size={16} />
-                    <span>My Orders</span>
-                  </button>
-                </div>
-
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.45rem',
-                    fontSize: '0.775rem',
-                    color: '#94a3b8',
-                    marginBottom: '1.25rem',
-                  }}
-                >
-                  <Database size={14} style={{ color: '#22d3ee' }} />
-                  <span>Verified & synced with MySQL 8.0 (ecommerce_auth_db)</span>
-                </div>
-
-                {/* Change Password Section Toggle Button */}
-                <button
-                  type="button"
-                  className="btn-secondary-trigger"
-                  onClick={() => setShowChangePasswordSection(!showChangePasswordSection)}
-                  style={{ marginBottom: '1rem' }}
-                >
-                  <Key size={15} />
-                  <span>{showChangePasswordSection ? 'Hide Change Password' : 'Change Account Password'}</span>
-                </button>
-
-                {/* Collapsible Change Password Section */}
-                {showChangePasswordSection && (
-                  <div className="change-password-box">
-                    <h3 className="section-title">Change Password</h3>
-
-                    {changePasswordError && (
-                      <div className="alert-banner error">
-                        <AlertCircle size={16} className="shrink-0" />
-                        <span>{changePasswordError}</span>
-                      </div>
-                    )}
-
-                    {changePasswordMsg && (
-                      <div className="alert-banner success">
-                        <CheckCircle2 size={16} className="shrink-0" />
-                        <span>{changePasswordMsg}</span>
-                      </div>
-                    )}
-
-                    <form onSubmit={handleChangePassword} noValidate>
-                      <div className="form-group">
-                        <label className="form-label" htmlFor="currentPassword">
-                          Current Password
-                        </label>
-                        <div className="input-wrapper">
-                          <Lock size={16} className="input-icon" />
-                          <input
-                            id="currentPassword"
-                            type={showCurrentPassword ? 'text' : 'password'}
-                            className="glass-input"
-                            placeholder="Enter current password"
-                            value={currentPassword}
-                            onChange={(e) => setCurrentPassword(e.target.value)}
-                            required
-                          />
-                          <button
-                            type="button"
-                            className="input-toggle-btn"
-                            onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                            aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
-                          >
-                            {showCurrentPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="form-group">
-                        <label className="form-label" htmlFor="dashNewPassword">
-                          New Password
-                        </label>
-                        <div className="input-wrapper">
-                          <Lock size={16} className="input-icon" />
-                          <input
-                            id="dashNewPassword"
-                            type={showNewPassword ? 'text' : 'password'}
-                            className="glass-input"
-                            placeholder="Min 8 chars with upper, lower, num, symbol"
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            required
-                          />
-                          <button
-                            type="button"
-                            className="input-toggle-btn"
-                            onClick={() => setShowNewPassword(!showNewPassword)}
-                            aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
-                          >
-                            {showNewPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="form-group">
-                        <label className="form-label" htmlFor="dashConfirmPassword">
-                          Confirm New Password
-                        </label>
-                        <div className="input-wrapper">
-                          <Lock size={16} className="input-icon" />
-                          <input
-                            id="dashConfirmPassword"
-                            type={showConfirmNewPassword ? 'text' : 'password'}
-                            className="glass-input"
-                            placeholder="Re-enter new password"
-                            value={confirmNewPassword}
-                            onChange={(e) => setConfirmNewPassword(e.target.value)}
-                            required
-                          />
-                          <button
-                            type="button"
-                            className="input-toggle-btn"
-                            onClick={() => setShowConfirmNewPassword(!showConfirmNewPassword)}
-                            aria-label={showConfirmNewPassword ? 'Hide confirm password' : 'Show confirm password'}
-                          >
-                            {showConfirmNewPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Visual Requirements Checklist */}
-                      <PasswordRequirements
-                        password={newPassword}
-                        confirmPassword={confirmNewPassword}
-                      />
-
-                      <button
-                        type="submit"
-                        className="btn-action-primary"
-                        style={{ height: '44px', fontSize: '0.875rem' }}
-                        disabled={changePasswordLoading}
-                      >
-                        <span>{changePasswordLoading ? 'Updating Password...' : 'Update Password'}</span>
-                      </button>
-                    </form>
-                  </div>
-                )}
-
-                {/* Sign Out Button */}
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="btn-signout"
-                  style={{ marginTop: '0.75rem' }}
-                >
-                  <LogOut size={16} />
-                  <span>Sign Out</span>
-                </button>
-              </div>
-            ) : (
-              /* User Login Page Form */
-              <>
-                <BrandHeader
-                  theme="cyan"
-                  badgeText="SECURE ACCESS"
-                  title="Welcome Back"
-                  subtitle="Sign in to your luxury account with Password or instant OTP"
-                />
-
-                {/* Error Banner */}
-                {errorMsg && (
-                  <div className="alert-banner error">
-                    <AlertCircle size={18} className="shrink-0" />
-                    <span>{errorMsg}</span>
-                  </div>
-                )}
-
-                {/* Success Banner */}
-                {successMsg && (
-                  <div className="alert-banner success">
-                    <CheckCircle2 size={18} className="shrink-0" />
-                    <span>{successMsg}</span>
-                  </div>
-                )}
-
-                {/* Live OTP Demo Preview */}
-                {otpPreview && authMode === 'OTP' && (
-                  <div className="alert-banner otp-preview">
-                    <Sparkles size={18} className="shrink-0" />
-                    <div>
-                      <strong>Demo Login Code:</strong>{' '}
-                      <span style={{ letterSpacing: '2px', fontWeight: 'bold' }}>{otpPreview}</span>
-                      <div style={{ fontSize: '0.75rem', opacity: 0.85 }}>
-                        Generated & stored in MySQL <code>otp_verifications</code>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <form onSubmit={handleSubmit} noValidate>
-                  {/* Field 1: Identifier Input (Supports Email or Phone with Auto-Detection) */}
-                  <div className="form-group">
-                    <div className="form-label">
-                      <label htmlFor="loginIdentifier">Email or Phone Number</label>
-                      {detectedType && (
-                        <span className="form-badge-detect">
-                          Detected: {detectedType}
-                        </span>
-                      )}
-                    </div>
-                    <div className="input-wrapper">
-                      {detectedType === 'Phone Number' ? (
-                        <Phone size={18} className="input-icon" />
-                      ) : (
-                        <Mail size={18} className="input-icon" />
-                      )}
-                      <input
-                        id="loginIdentifier"
-                        type="text"
-                        className="glass-input"
-                        placeholder="prashant@aurastore.com or +1 (555) 000-0000"
-                        value={identifier}
-                        onChange={(e) => setIdentifier(e.target.value)}
-                        autoComplete="username"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  {/* Field 2: Authentication Switch (Password vs OTP Code) */}
-                  <div className="switch-container">
-                    <button
-                      type="button"
-                      className={`switch-button ${authMode === 'PASSWORD' ? 'active' : ''}`}
-                      onClick={() => {
-                        setAuthMode('PASSWORD');
-                        setErrorMsg('');
-                      }}
-                    >
-                      <Lock size={15} />
-                      <span>Password</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`switch-button ${authMode === 'OTP' ? 'active' : ''}`}
-                      onClick={() => {
-                        setAuthMode('OTP');
-                        setErrorMsg('');
-                      }}
-                    >
-                      <KeyRound size={15} />
-                      <span>OTP Code</span>
-                    </button>
-                  </div>
-
-                  {/* Mode 1: Password Login */}
-                  {authMode === 'PASSWORD' && (
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="loginPassword">
-                        Password
-                      </label>
-                      <div className="input-wrapper">
-                        <Lock size={18} className="input-icon" />
-                        <input
-                          id="loginPassword"
-                          type={showPassword ? 'text' : 'password'}
-                          className="glass-input"
-                          placeholder="Enter your password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          autoComplete="current-password"
-                          required
-                        />
-                        <button
-                          type="button"
-                          className="input-toggle-btn"
-                          onClick={() => setShowPassword(!showPassword)}
-                          aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        >
-                          {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                        </button>
-                      </div>
-
-                      {/* Forgot Password Link */}
-                      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.45rem' }}>
-                        <Link to="/forgot-password" className="nav-link-glow" style={{ fontSize: '0.8rem' }}>
-                          Forgot Password?
-                        </Link>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Mode 2: OTP Login */}
-                  {authMode === 'OTP' && (
-                    <div className="otp-container">
-                      {!otpSent ? (
-                        <button
-                          type="button"
-                          className="btn-secondary-trigger"
-                          onClick={handleSendOtp}
-                          disabled={loading || !identifier.trim()}
-                        >
-                          <KeyRound size={16} />
-                          <span>{loading ? 'Dispatching OTP...' : 'Send 6-Digit OTP'}</span>
-                        </button>
-                      ) : (
-                        <>
-                          <div className="form-label" style={{ marginBottom: '0.65rem' }}>
-                            <span>Enter 6-Digit OTP</span>
-                            <span className="otp-timer">
-                              <Clock size={13} />
-                              {timer > 0 ? (
-                                <span className="otp-timer-count">00:{timer < 10 ? `0${timer}` : timer}s</span>
-                              ) : (
-                                <span style={{ color: '#f87171' }}>Expired</span>
-                              )}
-                            </span>
-                          </div>
-
-                          <OtpInput
-                            value={otpCode}
-                            onChange={setOtpCode}
-                            disabled={loading}
-                            theme="cyan"
-                          />
-
-                          <div className="otp-actions-bar">
-                            <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                              Sent to {identifier}
-                            </span>
-                            <button
-                              type="button"
-                              className="btn-inline-otp"
-                              onClick={handleSendOtp}
-                              disabled={loading || !canResend}
-                            >
-                              <RotateCcw size={13} />
-                              <span>Resend OTP</span>
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Log In Button with glowing hover shine animation */}
-                  <button
-                    type="submit"
-                    className="btn-action-primary"
-                    disabled={loading}
-                  >
-                    <span>{loading ? 'Authenticating...' : 'Log In'}</span>
-                    {!loading && <ArrowRight size={18} />}
-                  </button>
-                </form>
-
-                {/* Navigation Link at bottom: Don't have an account? Sign Up */}
-                <div className="card-footer">
-                  <span>Don't have an account?</span>
-                  <Link to="/signup" className="nav-link-glow">
-                    Sign Up
-                  </Link>
-                </div>
-              </>
-            )}
-          </div>
+      <main style={{ maxWidth: '480px', margin: '3rem auto 6rem auto', padding: '0 1.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1.25rem' }}>
+          <ThemeToggle compact />
         </div>
-      </div>
+
+        {/* Already Logged In Card */}
+        {authToken && currentUser ? (
+          <div
+            style={{
+              backgroundColor: 'var(--aura-bg-subtle)',
+              border: '1px solid var(--aura-border)',
+              padding: '2.5rem',
+              textAlign: 'center',
+            }}
+          >
+            <div
+              style={{
+                width: '64px',
+                height: '64px',
+                backgroundColor: 'var(--aura-btn-bg)',
+                color: 'var(--aura-btn-text)',
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 1.5rem auto',
+                fontSize: '1.5rem',
+                fontWeight: 300,
+              }}
+            >
+              {currentUser.fullName ? currentUser.fullName.charAt(0).toUpperCase() : 'A'}
+            </div>
+
+            <span className="aura-title-sub">CURRENT SESSION ACTIVE</span>
+            <h2 style={{ fontSize: '1.35rem', fontWeight: 400, margin: '0.35rem 0' }}>
+              {currentUser.fullName}
+            </h2>
+            <p style={{ fontSize: '0.82rem', color: 'var(--aura-text-muted)', margin: '0 0 1.5rem 0' }}>
+              {currentUser.email || currentUser.phone}
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  className="aura-btn aura-btn-primary aura-btn-full"
+                  style={{ backgroundColor: '#2563EB', borderColor: '#2563EB', color: '#FFFFFF' }}
+                >
+                  <Shield size={16} /> GO TO ADMIN PORTAL
+                </Link>
+              )}
+
+              <Link to="/dashboard" className="aura-btn aura-btn-primary aura-btn-full">
+                GO TO STOREFRONT
+              </Link>
+
+              <button
+                onClick={logout}
+                className="aura-btn aura-btn-secondary aura-btn-full"
+                style={{ borderColor: 'var(--aura-sale)', color: 'var(--aura-sale)' }}
+              >
+                <LogOut size={14} /> SIGN OUT
+              </button>
+            </div>
+          </div>
+        ) : (
+          /* Login Form (Zara Luxury Fashion Style) */
+          <div>
+            <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+              <span className="aura-title-sub">MEMBER ACCESS</span>
+              <h1 style={{ fontSize: '1.85rem', fontWeight: 300, letterSpacing: '0.08em', textTransform: 'uppercase', margin: '0.35rem 0 0.5rem 0' }}>
+                SIGN IN
+              </h1>
+              <p style={{ fontSize: '0.82rem', color: 'var(--aura-text-muted)', margin: 0, lineHeight: 1.5 }}>
+                Access your orders, saved wishlist items, and member privileges.
+              </p>
+            </div>
+
+            {/* Alerts */}
+            {errorMsg && (
+              <div
+                style={{
+                  padding: '0.75rem 1rem',
+                  backgroundColor: 'rgba(198, 40, 40, 0.12)',
+                  borderLeft: '3px solid var(--aura-sale)',
+                  color: 'var(--aura-sale)',
+                  fontSize: '0.8rem',
+                  marginBottom: '1.5rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                <AlertCircle size={15} />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            {successMsg && (
+              <div
+                style={{
+                  padding: '0.75rem 1rem',
+                  backgroundColor: 'rgba(40, 125, 70, 0.14)',
+                  borderLeft: '3px solid var(--aura-success)',
+                  color: 'var(--aura-success)',
+                  fontSize: '0.8rem',
+                  marginBottom: '1.5rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                <CheckCircle2 size={15} />
+                <span>{successMsg}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              {/* Identifier Input */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                  <label style={{ fontSize: '0.72rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--aura-text-muted)' }}>
+                    EMAIL OR MOBILE NUMBER
+                  </label>
+                  {detectedType && (
+                    <span style={{ fontSize: '0.7rem', color: 'var(--aura-text)', fontWeight: 500 }}>
+                      Detected: {detectedType} ({detectedType === 'Phone Number' ? 'WhatsApp OTP' : 'Email OTP'})
+                    </span>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  required
+                  placeholder="name@example.com or +91 mobile"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '0.85rem 1rem',
+                    fontSize: '0.82rem',
+                    border: '1px solid var(--aura-border-dark)',
+                    outline: 'none',
+                    backgroundColor: 'var(--aura-bg)',
+                    color: 'var(--aura-text)',
+                  }}
+                />
+              </div>
+
+              {/* Credential Choice: Enter Password OR Send OTP */}
+              {authMode === 'PASSWORD' ? (
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                    <label style={{ fontSize: '0.72rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--aura-text-muted)' }}>
+                      PASSWORD
+                    </label>
+                    <Link
+                      to="/forgot-password"
+                      style={{ fontSize: '0.72rem', color: 'var(--aura-text-muted)', textDecoration: 'underline' }}
+                    >
+                      FORGOT PASSWORD?
+                    </Link>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'stretch' }}>
+                    <div style={{ position: 'relative', flex: 1 }}>
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required={authMode === 'PASSWORD'}
+                        placeholder="Enter your password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        style={{
+                          width: '100%',
+                          padding: '0.85rem 2.5rem 0.85rem 1rem',
+                          fontSize: '0.82rem',
+                          border: '1px solid var(--aura-border-dark)',
+                          outline: 'none',
+                          backgroundColor: 'var(--aura-bg)',
+                          color: 'var(--aura-text)',
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        style={{
+                          position: 'absolute',
+                          right: '12px',
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--aura-text-muted)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleSendOtp}
+                      disabled={loading}
+                      style={{
+                        padding: '0 1.05rem',
+                        fontSize: '0.72rem',
+                        letterSpacing: '0.08em',
+                        textTransform: 'uppercase',
+                        fontWeight: 600,
+                        backgroundColor: 'var(--aura-bg-subtle)',
+                        color: 'var(--aura-text)',
+                        border: '1px solid var(--aura-border-dark)',
+                        whiteSpace: 'nowrap',
+                        cursor: loading ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      {loading ? 'SENDING...' : 'SEND OTP'}
+                    </button>
+                  </div>
+                  <p style={{ marginTop: '0.55rem', fontSize: '0.72rem', color: 'var(--aura-text-muted)', marginBottom: 0 }}>
+                    Enter your password above, or click Send OTP for a 6-digit code via Email or WhatsApp.
+                  </p>
+                </div>
+              ) : (
+                /* OTP Entry State (after Send OTP) */
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <label style={{ fontSize: '0.72rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--aura-text-muted)' }}>
+                      6-DIGIT VERIFICATION CODE
+                    </label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                      <button
+                        type="button"
+                        onClick={handleSendOtp}
+                        disabled={loading || (otpSent && !canResend)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          fontSize: '0.72rem',
+                          color: 'var(--aura-text)',
+                          fontWeight: 600,
+                          textDecoration: 'underline',
+                          cursor: (loading || (otpSent && !canResend)) ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        {otpSent && !canResend ? `RESEND IN ${timer}S` : otpSent ? 'RESEND CODE' : 'SEND CODE'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode('PASSWORD');
+                          setErrorMsg('');
+                        }}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          fontSize: '0.72rem',
+                          color: 'var(--aura-text-muted)',
+                          textDecoration: 'underline',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        USE PASSWORD
+                      </button>
+                    </div>
+                  </div>
+
+                  <OtpInput
+                    length={6}
+                    value={otpCode}
+                    onChange={(val) => setOtpCode(val)}
+                  />
+
+                  <p style={{ marginTop: '0.65rem', fontSize: '0.72rem', color: 'var(--aura-text-muted)', marginBottom: 0 }}>
+                    {detectedType === 'Phone Number'
+                      ? 'Please check your WhatsApp messages for the 6-digit login code.'
+                      : 'Please check your email inbox (and spam folder) for the 6-digit login code.'}
+                  </p>
+                </div>
+              )}
+
+              {/* Submit Button */}
+              <button
+                type="submit"
+                disabled={loading}
+                className="aura-btn aura-btn-primary aura-btn-full"
+                style={{ padding: '0.95rem', fontSize: '0.8rem', marginTop: '0.5rem' }}
+              >
+                {loading ? 'VERIFYING CREDENTIALS...' : 'SIGN IN'}
+              </button>
+            </form>
+
+            {/* Registration Prompt */}
+            <div style={{ textAlign: 'center', marginTop: '2.5rem', borderTop: '1px solid var(--aura-border)', paddingTop: '2rem' }}>
+              <span style={{ fontSize: '0.75rem', color: 'var(--aura-text-muted)', display: 'block', marginBottom: '0.75rem' }}>
+                DO NOT HAVE AN ACCOUNT YET?
+              </span>
+              <Link
+                to="/signup"
+                className="aura-btn aura-btn-secondary aura-btn-full"
+                style={{ padding: '0.85rem', fontSize: '0.75rem' }}
+              >
+                CREATE AN ACCOUNT
+              </Link>
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   );
 }

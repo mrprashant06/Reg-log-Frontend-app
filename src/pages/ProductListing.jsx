@@ -2,6 +2,9 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import CustomerHeader from '../components/CustomerHeader';
 import ProductCard from '../components/ProductCard';
+import PageTransition from '../components/common/PageTransition';
+import ScrollReveal from '../components/common/ScrollReveal';
+import { ProductGridSkeleton } from '../components/common/Skeletons';
 import { getProducts, getFilterOptions } from '../services/api';
 import { SlidersHorizontal, X, Grid2X2, Grid3X3, LayoutGrid } from 'lucide-react';
 
@@ -48,15 +51,15 @@ export default function ProductListing() {
       setError('');
 
       const apiParams = {
-        keyword: keyword || undefined,
+        query: keyword || undefined,
         categorySlug: categorySlug || undefined,
         gender: gender || undefined,
         sortBy: sortBy,
         minPrice: minPrice ? Number(minPrice) : undefined,
         maxPrice: maxPrice ? Number(maxPrice) : undefined,
-        brand: selectedBrand || undefined,
-        size: selectedSize || undefined,
-        color: selectedColor || undefined,
+        brands: selectedBrand || undefined,
+        sizes: selectedSize || undefined,
+        colors: selectedColor || undefined,
         onSale: onSale || undefined,
         page: 0,
         size: 24,
@@ -110,8 +113,9 @@ export default function ProductListing() {
   };
 
   return (
-    <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
-      <CustomerHeader />
+    <PageTransition>
+      <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
+        <CustomerHeader />
 
       <main style={{ maxWidth: '1600px', margin: '0 auto', padding: '2rem' }}>
         {/* Zara Editorial Catalog Header */}
@@ -314,9 +318,7 @@ export default function ProductListing() {
 
         {/* Product Catalog Grid */}
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '6rem 0', color: '#707070', fontSize: '0.85rem' }}>
-            LOADING COLLECTION...
-          </div>
+          <ProductGridSkeleton count={12} columns={columnCount === 2 ? 2 : columnCount === 3 ? 3 : 4} />
         ) : products.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '6rem 2rem' }}>
             <h3 style={{ fontSize: '1.25rem', fontWeight: 300, letterSpacing: '0.08em', textTransform: 'uppercase', margin: '0 0 1rem 0' }}>
@@ -342,12 +344,15 @@ export default function ProductListing() {
               gap: '2.5rem 1.5rem',
             }}
           >
-            {products.map((p) => (
-              <ProductCard key={p.id} product={p} />
+            {products.map((p, idx) => (
+              <ScrollReveal key={p.id} animation="fade-up" staggerIndex={idx % (columnCount || 4)}>
+                <ProductCard product={p} />
+              </ScrollReveal>
             ))}
           </div>
         )}
       </main>
     </div>
+    </PageTransition>
   );
 }

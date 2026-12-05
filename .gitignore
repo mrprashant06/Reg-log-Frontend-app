@@ -22,3 +22,22 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Scratch scripts & catalog data dumps (keep local)
+__pycache__/
+*.pyc
+/*.py
+/apply_catalog.sql
+/backup_products_images.tsv
+/audit_report.json
+/all_products.txt
+/all_336_products.json
+/accurate_unique_catalog.json
+/all_verified_unsplash_ids.json
+/verified_unsplash_ids.json
+/test_harvest.json

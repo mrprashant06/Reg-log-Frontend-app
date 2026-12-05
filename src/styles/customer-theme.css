@@ -37,6 +37,26 @@
   --aura-transition-image: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
 }
 
+html[data-theme='dark'] {
+  --aura-bg: #0D0F14;
+  --aura-bg-subtle: #161922;
+  --aura-bg-hover: #212531;
+  --aura-text: #F4F4F5;
+  --aura-text-muted: #A1A1AA;
+  --aura-text-light: #71717A;
+  --aura-border: #27272A;
+  --aura-border-dark: #F4F4F5;
+
+  --aura-btn-bg: #F4F4F5;
+  --aura-btn-text: #0D0F14;
+  --aura-btn-hover: #D4D4D8;
+  --aura-btn-outline-border: #F4F4F5;
+
+  --aura-sale: #F87171;
+  --aura-success: #34D399;
+  --aura-warning: #FBBF24;
+}
+
 /* Base Customer Scoping */
 body {
   margin: 0;
@@ -44,8 +64,47 @@ body {
   font-family: var(--aura-font-primary);
   background-color: var(--aura-bg);
   color: var(--aura-text);
+  transition: background-color 0.2s ease, color 0.2s ease;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Dark-mode storefront compatibility for pages with inline light surface styles */
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell):not(.vastra-ai-root),
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell):not(.vastra-ai-root) > div[style*="background-color: rgb(255, 255, 255)"],
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell):not(.vastra-ai-root) main,
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell):not(.vastra-ai-root) section:not(.aura-hero) {
+  background-color: var(--aura-bg) !important;
+  color: var(--aura-text) !important;
+}
+
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell) [style*="background-color: rgb(255, 255, 255)"]:not(button):not(.aura-btn):not(.aura-btn-white),
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell) [style*="background-color: rgb(247, 247, 247)"]:not(button) {
+  background-color: var(--aura-bg-subtle) !important;
+  color: var(--aura-text) !important;
+  border-color: var(--aura-border) !important;
+}
+
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell) input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell) select,
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell) textarea {
+  background-color: var(--aura-bg-subtle) !important;
+  color: var(--aura-text) !important;
+  border-color: var(--aura-border-dark) !important;
+}
+
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell) [style*="color: rgb(17, 17, 17)"]:not(.aura-btn-white) {
+  color: var(--aura-text) !important;
+}
+
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell) [style*="color: rgb(112, 112, 112)"] {
+  color: var(--aura-text-muted) !important;
+}
+
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell) [style*="border: 1px solid rgb(229, 229, 229)"],
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell) [style*="border-top: 1px solid rgb(229, 229, 229)"],
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell) [style*="border-bottom: 1px solid rgb(229, 229, 229)"] {
+  border-color: var(--aura-border) !important;
 }
 
 * {

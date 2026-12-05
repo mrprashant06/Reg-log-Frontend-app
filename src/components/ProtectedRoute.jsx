@@ -3,10 +3,12 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function ProtectedRoute({ children, requireAdmin = false }) {
-  const { user, isAuthenticated, loading } = useAuth();
+  const { user, currentUser, isAuthenticated, isAuthLoading, loading, isAdmin } = useAuth();
   const location = useLocation();
 
-  if (loading) {
+  const isLoading = isAuthLoading ?? loading ?? false;
+
+  if (isLoading) {
     return (
       <div
         style={{
@@ -38,11 +40,8 @@ export default function ProtectedRoute({ children, requireAdmin = false }) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
 
-  if (requireAdmin) {
-    const isAdmin = user?.roles?.includes('ROLE_ADMIN') || user?.roles?.includes('ADMIN');
-    if (!isAdmin) {
-      return <Navigate to="/dashboard" replace />;
-    }
+  if (requireAdmin && !isAdmin) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return children;

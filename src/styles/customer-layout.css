@@ -16,6 +16,10 @@
   transition: var(--aura-transition);
 }
 
+html[data-theme='dark'] .aura-header {
+  background-color: rgba(13, 15, 20, 0.96);
+}
+
 .aura-header-container {
   max-width: var(--aura-container-max);
   margin: 0 auto;

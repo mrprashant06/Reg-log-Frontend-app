@@ -2,6 +2,9 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import CustomerHeader from '../components/CustomerHeader';
 import OrderCard from '../components/OrderCard';
+import PageTransition from '../components/common/PageTransition';
+import ScrollReveal from '../components/common/ScrollReveal';
+import { OrderCardSkeleton } from '../components/common/Skeletons';
 import { getOrders } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Package, Search, RotateCcw } from 'lucide-react';
@@ -34,7 +37,8 @@ export default function MyOrders() {
         },
         authToken
       );
-      setOrders(data.content || []);
+      const orderList = Array.isArray(data) ? data : (data?.content || data?.orders || []);
+      setOrders(orderList);
     } catch (err) {
       setError(err.message || 'Failed to load order history');
     } finally {
@@ -57,8 +61,9 @@ export default function MyOrders() {
   };
 
   return (
-    <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
-      <CustomerHeader />
+    <PageTransition>
+      <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
+        <CustomerHeader />
 
       <main style={{ maxWidth: '1200px', margin: '3rem auto 6rem auto', padding: '0 2rem' }}>
         {/* Header */}
@@ -140,8 +145,10 @@ export default function MyOrders() {
 
         {/* Orders List */}
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '6rem 0', color: '#707070', fontSize: '0.85rem' }}>
-            LOADING PURCHASES...
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <OrderCardSkeleton key={idx} />
+            ))}
           </div>
         ) : orders.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '6rem 2rem' }}>
@@ -157,18 +164,20 @@ export default function MyOrders() {
             </Link>
           </div>
         ) : (
-          <div>
-            {orders.map((order) => (
-              <OrderCard
-                key={order.id}
-                order={order}
-                authToken={authToken}
-                onOrderUpdated={fetchOrders}
-              />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            {orders.map((order, idx) => (
+              <ScrollReveal key={order.id} animation="fade-up" staggerIndex={idx % 4}>
+                <OrderCard
+                  order={order}
+                  authToken={authToken}
+                  onOrderUpdated={fetchOrders}
+                />
+              </ScrollReveal>
             ))}
           </div>
         )}
       </main>
     </div>
+    </PageTransition>
   );
 }

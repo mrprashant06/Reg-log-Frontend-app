@@ -1,6 +1,6 @@
 /**
  * AURA LUXE Full-Stack API Service
- * Interacts with Spring Boot Backend (Java 21 + MySQL 8.0 + Razorpay)
+ * Interacts with Spring Boot Backend (Java 21 + MySQL 8.0 + PayU Payment Gateway)
  */
 
 const API_BASE = '/api';
@@ -148,12 +148,27 @@ export async function logoutUser(token) {
 // 2. CATEGORIES APIS
 // ==========================================
 
-export async function getCategories() {
-  const response = await fetch(`${API_BASE}/categories`);
+export async function getCategories(gender = null) {
+  const url = gender ? `${API_BASE}/categories?gender=${encodeURIComponent(gender)}` : `${API_BASE}/categories`;
+  const response = await fetch(url);
   const data = await response.json();
   if (!response.ok) {
     throw new Error(data.message || 'Failed to load categories');
   }
+  return data.data || [];
+}
+
+export async function getMenCategories() {
+  const response = await fetch(`${API_BASE}/categories/men`);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load men categories');
+  return data.data || [];
+}
+
+export async function getWomenCategories() {
+  const response = await fetch(`${API_BASE}/categories/women`);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load women categories');
   return data.data || [];
 }
 
@@ -369,6 +384,17 @@ export async function getAddresses(token) {
   return data.data || [];
 }
 
+export async function lookupAddressPincode(pincode, token) {
+  const response = await fetch(`${API_BASE}/addresses/pincode/${encodeURIComponent(pincode)}`, {
+    headers: token ? authHeaders(token) : { 'Content-Type': 'application/json' },
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || 'Unable to resolve location for this pincode');
+  }
+  return data.data;
+}
+
 export async function addAddress(addressData, token) {
   const response = await fetch(`${API_BASE}/addresses`, {
     method: 'POST',
@@ -424,10 +450,17 @@ export async function setDefaultAddress(id, token) {
 // ==========================================
 
 export async function validateCheckout(addressId, token) {
-  const params = addressId ? `?addressId=${addressId}` : '';
+  // Gracefully handle either validateCheckout(token) or validateCheckout(addressId, token)
+  let actualToken = token;
+  let actualAddressId = addressId;
+  if (!token && typeof addressId === 'string') {
+    actualToken = addressId;
+    actualAddressId = null;
+  }
+  const params = actualAddressId ? `?addressId=${actualAddressId}` : '';
   const response = await fetch(`${API_BASE}/checkout/validate${params}`, {
     method: 'POST',
-    headers: authHeaders(token),
+    headers: authHeaders(actualToken),
   });
   const data = await response.json();
   if (!response.ok) {
@@ -436,7 +469,10 @@ export async function validateCheckout(addressId, token) {
   return data.data;
 }
 
-export async function placeOrder({ addressId, paymentMethod, notes }, token) {
+export async function placeOrder(orderData, token) {
+  const addressId = orderData.addressId || orderData.shippingAddressId;
+  const paymentMethod = orderData.paymentMethod || 'COD';
+  const notes = orderData.notes || '';
   const response = await fetch(`${API_BASE}/checkout/place-order`, {
     method: 'POST',
     headers: authHeaders(token),
@@ -450,30 +486,41 @@ export async function placeOrder({ addressId, paymentMethod, notes }, token) {
 }
 
 // ==========================================
-// 8. PAYMENT APIS (RAZORPAY & COD)
+// 8. PAYMENT APIS (PAYU & COD)
 // ==========================================
 
-export async function createRazorpayOrder(orderId, token) {
-  const response = await fetch(`${API_BASE}/payments/razorpay/create-order?orderId=${orderId}`, {
+export async function initiatePayuPayment(orderId, token) {
+  const response = await fetch(`${API_BASE}/payments/payu/initiate?orderId=${orderId}`, {
     method: 'POST',
     headers: authHeaders(token),
   });
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(data.message || 'Failed to initiate Razorpay payment');
+    throw new Error(data.message || 'Failed to initiate PayU payment');
   }
   return data.data;
 }
 
-export async function verifyRazorpayPayment({ orderId, razorpayOrderId, razorpayPaymentId, razorpaySignature }, token) {
-  const response = await fetch(`${API_BASE}/payments/razorpay/verify`, {
+export async function verifyPayuPayment(payload, token) {
+  const response = await fetch(`${API_BASE}/payments/payu/verify`, {
     method: 'POST',
     headers: authHeaders(token),
-    body: JSON.stringify({ orderId, razorpayOrderId, razorpayPaymentId, razorpaySignature }),
+    body: JSON.stringify(payload),
   });
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(data.message || 'Payment verification failed');
+    throw new Error(data.message || 'PayU payment verification failed');
+  }
+  return data.data;
+}
+
+export async function getPaymentStatus(orderId, token) {
+  const response = await fetch(`${API_BASE}/payments/order/${orderId}/status`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch payment status');
   }
   return data.data;
 }
@@ -523,11 +570,11 @@ export async function getOrderById(orderId, token) {
   return data.data;
 }
 
-export async function cancelOrder(orderId, reason, token) {
+export async function cancelOrder(orderId, reason = 'Cancelled by customer', token) {
   const response = await fetch(`${API_BASE}/orders/${orderId}/cancel`, {
     method: 'PUT',
     headers: authHeaders(token),
-    body: JSON.stringify({ reason }),
+    body: JSON.stringify({ reason: reason || 'Cancelled by customer' }),
   });
   const data = await response.json();
   if (!response.ok) {
@@ -536,11 +583,11 @@ export async function cancelOrder(orderId, reason, token) {
   return data.data;
 }
 
-export async function returnOrder(orderId, reason, token) {
+export async function returnOrder(orderId, reason = 'Return requested', token) {
   const response = await fetch(`${API_BASE}/orders/${orderId}/return`, {
     method: 'POST',
     headers: authHeaders(token),
-    body: JSON.stringify({ reason }),
+    body: JSON.stringify({ reason: reason || 'Return requested' }),
   });
   const data = await response.json();
   if (!response.ok) {
@@ -548,6 +595,8 @@ export async function returnOrder(orderId, reason, token) {
   }
   return data.data;
 }
+
+// Customer order deletion and item removal intentionally disabled; only cancellation is permitted.
 
 // ==========================================
 // 10. WISHLIST APIS
@@ -609,12 +658,21 @@ export async function checkWishlist(productId, token) {
 // 11. ADMIN APIS (PROFIT, REVENUE, INVENTORY)
 // ==========================================
 
-export async function getAdminAnalytics(token) {
-  const response = await fetch(`${API_BASE}/v1/admin/analytics/overview`, {
+export async function getAdminAnalytics(token, range = '30d') {
+  const response = await fetch(`${API_BASE}/v1/admin/analytics/overview?range=${encodeURIComponent(range)}`, {
     headers: authHeaders(token),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.message || 'Failed to load analytics');
+  return data.data;
+}
+
+export async function getAdminSalesTrend(range = '30d', token) {
+  const response = await fetch(`${API_BASE}/v1/admin/analytics/sales-trend?range=${encodeURIComponent(range)}`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load sales trend');
   return data.data;
 }
 
@@ -635,5 +693,373 @@ export async function updateAdminOrderStatus(orderId, status, token) {
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.message || 'Failed to update order status');
+  return data.data;
+}
+
+export async function adminDeleteOrder(orderId, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/orders/${orderId}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to delete order');
+  return data.data;
+}
+
+export async function getAdminProductDetail(id, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/products/detail/${id}`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to fetch product details');
+  return data.data;
+}
+
+export async function createAdminProduct(payload, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/products`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to create product');
+  return data.data;
+}
+
+export async function updateAdminProduct(id, payload, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/products/${id}`, {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to update product');
+  return data.data;
+}
+
+export async function deleteAdminProduct(id, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/products/${id}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to delete product');
+  return data.data;
+}
+
+export async function toggleAdminProductStatus(id, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/products/${id}/status`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to update status');
+  return data.data;
+}
+
+export async function updateAdminStock(id, stock, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/products/${id}/stock?stock=${stock}`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to update stock');
+  return data.data;
+}
+
+export async function getAdminInventorySummary(token) {
+  const response = await fetch(`${API_BASE}/v1/admin/inventory/summary`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load inventory summary');
+  return data.data;
+}
+
+export async function adjustAdminStock(payload, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/inventory/adjust`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to adjust stock');
+  return data.data;
+}
+
+export async function getAdminStockMovements(token) {
+  const response = await fetch(`${API_BASE}/v1/admin/inventory/movements`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load stock movements');
+  return data.data;
+}
+
+export async function getAdminSalesAnalytics(range = '30d', token) {
+  const response = await fetch(`${API_BASE}/v1/admin/analytics/sales?range=${range}`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load sales analytics');
+  return data.data;
+}
+
+export async function getAdminProfitAnalytics(token) {
+  const response = await fetch(`${API_BASE}/v1/admin/analytics/profit`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load profit analytics');
+  return data.data;
+}
+
+export async function getAdminExpenses(token) {
+  const response = await fetch(`${API_BASE}/v1/admin/expenses`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load expenses');
+  return data.data;
+}
+
+export async function addAdminExpense(payload, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/expenses`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to record expense');
+  return data.data;
+}
+
+export async function deleteAdminExpense(id, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/expenses/${id}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to delete expense');
+  return data.data;
+}
+
+export async function getAdminCustomers(params = {}, token) {
+  const query = new URLSearchParams(params).toString();
+  const response = await fetch(`${API_BASE}/v1/admin/customers?${query}`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load customers');
+  return data.data;
+}
+
+export async function getAdminCollections(token) {
+  const response = await fetch(`${API_BASE}/v1/admin/collections`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load collections');
+  return data.data;
+}
+
+export async function createAdminCollection(payload, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/collections`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to create collection');
+  return data.data;
+}
+
+export async function deleteAdminCollection(id, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/collections/${id}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to delete collection');
+  return data.data;
+}
+
+export async function getAdminPromotions(token) {
+  const response = await fetch(`${API_BASE}/v1/admin/promotions`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load promotions');
+  return data.data;
+}
+
+export async function createAdminPromotion(payload, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/promotions`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to create promotion');
+  return data.data;
+}
+
+export async function toggleAdminPromotion(id, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/promotions/${id}/toggle`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to update promotion');
+  return data.data;
+}
+
+export async function deleteAdminPromotion(id, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/promotions/${id}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to delete promotion');
+  return data.data;
+}
+
+export async function getAdminPaymentSummary(token) {
+  const response = await fetch(`${API_BASE}/v1/admin/payments/summary`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load payments summary');
+  return data.data;
+}
+
+export async function getAdminMonthlyReports(token) {
+  const response = await fetch(`${API_BASE}/v1/admin/reports/monthly`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load monthly reports');
+  return data.data;
+}
+
+export async function getAdminSettings(token) {
+  const response = await fetch(`${API_BASE}/v1/admin/settings`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load settings');
+  return data.data;
+}
+
+export async function updateAdminSettings(payload, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/settings`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to save settings');
+  return data.data;
+}
+
+export async function getUserNotificationProfile(token) {
+  const response = await fetch(`${API_BASE}/v1/users/profile`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to fetch user notification profile');
+  return data.data;
+}
+
+export async function updateNotificationPreferences(payload, token) {
+  const response = await fetch(`${API_BASE}/v1/users/notification-preferences`, {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to save notification preferences');
+  return data.data;
+}
+
+export async function getAdminNotifications(params = {}, token) {
+  const qs = new URLSearchParams();
+  if (params.type && params.type !== 'ALL') qs.set('type', params.type);
+  if (params.channel && params.channel !== 'ALL') qs.set('channel', params.channel);
+  if (params.status && params.status !== 'ALL') qs.set('status', params.status);
+  if (params.query && params.query.trim()) qs.set('query', params.query.trim());
+  if (params.page !== undefined) qs.set('page', String(params.page));
+  if (params.size !== undefined) qs.set('size', String(params.size));
+  const queryString = qs.toString();
+
+  const response = await fetch(`${API_BASE}/v1/admin/notifications${queryString ? `?${queryString}` : ''}`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load notification history');
+  return data.data;
+}
+
+export async function retryAdminNotification(id, token) {
+  const response = await fetch(`${API_BASE}/v1/admin/notifications/${id}/retry`, {
+    method: 'POST',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to retry notification');
+  return data.data;
+}
+
+export async function getAdminNotificationConfigStatus(token) {
+  const response = await fetch(`${API_BASE}/v1/admin/notifications/config-status`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to check channel configuration');
+  return data.data;
+}
+
+export async function retryAllFailedNotifications(token) {
+  const response = await fetch(`${API_BASE}/v1/admin/notifications/retry-failed`, {
+    method: 'POST',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to retry failed notifications');
+  return data.data;
+}
+
+export async function updateAdminRefundStatus(orderId, refundStatus, token) {
+  const response = await fetch(
+    `${API_BASE}/v1/admin/notifications/orders/${orderId}/refund-status?refundStatus=${encodeURIComponent(refundStatus)}`,
+    {
+      method: 'PATCH',
+      headers: authHeaders(token),
+    }
+  );
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to update refund status');
+  return data.data;
+}
+
+// ==========================================
+// 7. VASTRA AI CONCIERGE CHATBOT
+// ==========================================
+
+export async function sendVastraChat({ message = '', action = null, history = [] }, token = null) {
+  const response = await fetch(`${API_BASE}/chat`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ message, action, history }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'VASTRA AI is temporarily unavailable');
+  return data.data;
+}
+
+export async function getVastraChatStatus() {
+  const response = await fetch(`${API_BASE}/chat/status`);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load AI status');
   return data.data;
 }

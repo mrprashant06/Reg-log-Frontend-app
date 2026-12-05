@@ -113,7 +113,7 @@ export default function OrderSuccessModal({ order, onClose }) {
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span style={{ color: '#707070' }}>ORDER REFERENCE:</span>
             <strong style={{ letterSpacing: '0.05em' }}>
-              #{order?.orderNumber || order?.id || 'AURA-ORD-1001'}
+              #{order?.orderNumber || order?.id || 'VAS-ORD-1001'}
             </strong>
           </div>
 

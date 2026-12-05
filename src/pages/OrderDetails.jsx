@@ -1,7 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import CustomerHeader from '../components/CustomerHeader';
-import { getOrderById, cancelOrder, returnOrder } from '../services/api';
+import LazyImage from '../components/common/LazyImage';
+import {
+  getOrderById,
+  cancelOrder,
+  returnOrder,
+  initiatePayuPayment,
+} from '../services/api';
+import {
+  canRetryOrderPayment,
+  navigateToPayuGateway,
+} from '../utils/paymentHelpers';
 import { useAuth } from '../context/AuthContext';
 import {
   Package,
@@ -16,6 +26,7 @@ import {
   ShieldCheck,
   AlertCircle,
   X,
+  RotateCcw,
 } from 'lucide-react';
 
 export default function OrderDetails() {
@@ -27,6 +38,7 @@ export default function OrderDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [retryLoading, setRetryLoading] = useState(false);
   const [showCancelPrompt, setShowCancelPrompt] = useState(false);
   const [showReturnPrompt, setShowReturnPrompt] = useState(false);
   const [reason, setReason] = useState('');
@@ -83,6 +95,21 @@ export default function OrderDetails() {
     }
   };
 
+  const handleRetryPayment = async () => {
+    try {
+      setRetryLoading(true);
+      setError('');
+      setActionMsg('');
+
+      const payuData = await initiatePayuPayment(order.id, authToken);
+      navigateToPayuGateway(navigate, payuData, `/orders/${order.id}`);
+    } catch (err) {
+      setError(err.message || 'Failed to initiate payment retry');
+    } finally {
+      setRetryLoading(false);
+    }
+  };
+
   const formatPrice = (val) => {
     if (val === undefined || val === null) return '₹0';
     return new Intl.NumberFormat('en-IN', {
@@ -129,6 +156,9 @@ export default function OrderDetails() {
       })
     : 'Recent';
 
+  const orderStatus = order.orderStatus || order.status || 'ORDER_PLACED';
+  const isPaymentPending = canRetryOrderPayment(order);
+
   return (
     <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
       <CustomerHeader />
@@ -139,7 +169,7 @@ export default function OrderDetails() {
           <Link to="/orders" style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#707070', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             &larr; BACK TO ALL ORDERS
           </Link>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: '0.75rem', borderBottom: '1px solid #E5E5E5', paddingBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: '0.75rem', borderBottom: '1px solid #E5E5E5', paddingBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
               <span className="aura-title-sub">ORDER REFERENCE</span>
               <h1 className="aura-title-section" style={{ margin: '0.25rem 0 0 0' }}>
@@ -152,9 +182,48 @@ export default function OrderDetails() {
           </div>
         </div>
 
+        {/* Notifications */}
         {actionMsg && (
-          <div style={{ padding: '0.85rem 1.25rem', backgroundColor: '#DEF7EC', color: '#03543F', fontSize: '0.8rem', marginBottom: '2rem' }}>
-            {actionMsg}
+          <div style={{ padding: '0.85rem 1.25rem', backgroundColor: '#DEF7EC', color: '#03543F', fontSize: '0.8rem', marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <CheckCircle2 size={16} />
+            <span>{actionMsg}</span>
+          </div>
+        )}
+
+        {isPaymentPending && (
+          <div
+            style={{
+              padding: '1.25rem 1.5rem',
+              backgroundColor: '#FFFBEB',
+              border: '1px solid #FDE68A',
+              marginBottom: '2rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '1rem',
+            }}
+          >
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#92400E', fontWeight: 600, fontSize: '0.85rem' }}>
+                <AlertCircle size={16} />
+                <span>PAYMENT PENDING</span>
+              </div>
+              <p style={{ margin: '4px 0 0 0', fontSize: '0.78rem', color: '#78350F' }}>
+                Online payment of {formatPrice(order.totalAmount)} was not completed. You can complete the transaction now to confirm your garments.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleRetryPayment}
+              disabled={retryLoading}
+              className="aura-btn aura-btn-primary"
+              style={{ padding: '0.65rem 1.5rem', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <CreditCard size={14} />
+              {retryLoading ? 'PROCESSING...' : `PAY NOW (${formatPrice(order.totalAmount)})`}
+            </button>
           </div>
         )}
 
@@ -177,13 +246,14 @@ export default function OrderDetails() {
                     borderBottom: '1px solid #E5E5E5',
                   }}
                 >
-                  <img
+                  <LazyImage
                     src={item.productImageUrl || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=800&auto=format&fit=crop'}
                     alt={item.productName}
-                    style={{ width: '100%', aspectRatio: '2 / 3', objectFit: 'cover' }}
+                    aspectRatio="2 / 3"
+                    style={{ width: '100px' }}
                   />
                   <div>
-                    <span className="aura-product-brand">{item.productBrand || 'AURA'}</span>
+                    <span className="aura-product-brand">{item.productBrand || 'VASTRA'}</span>
                     <h4 style={{ fontSize: '0.9rem', fontWeight: 500, margin: '2px 0 6px 0' }}>
                       {item.productName}
                     </h4>
@@ -193,9 +263,9 @@ export default function OrderDetails() {
                       <span>Qty: {item.quantity}</span>
                     </div>
                   </div>
-                  <div style={{ textAlign: 'right' }}>
+                  <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center' }}>
                     <span style={{ fontSize: '0.95rem', fontWeight: 500 }}>
-                      {formatPrice(item.totalPrice)}
+                      {formatPrice(item.totalPrice || item.subtotal || ((item.unitPrice || 0) * item.quantity))}
                     </span>
                   </div>
                 </div>
@@ -203,8 +273,8 @@ export default function OrderDetails() {
             </div>
 
             {/* Actions: Cancel & Return */}
-            <div style={{ marginTop: '2.5rem', display: 'flex', gap: '1rem' }}>
-              {['ORDER_PLACED', 'CONFIRMED'].includes(order.status) && (
+            <div style={{ marginTop: '2.5rem', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+              {['ORDER_PLACED', 'CONFIRMED'].includes(orderStatus) && (
                 <button
                   onClick={() => setShowCancelPrompt(true)}
                   className="aura-btn aura-btn-secondary"
@@ -214,7 +284,7 @@ export default function OrderDetails() {
                 </button>
               )}
 
-              {order.status === 'DELIVERED' && (
+              {orderStatus === 'DELIVERED' && (
                 <button
                   onClick={() => setShowReturnPrompt(true)}
                   className="aura-btn aura-btn-secondary"
@@ -237,7 +307,7 @@ export default function OrderDetails() {
                 <span>{formatPrice(order.subtotal || order.totalAmount)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#707070' }}>Delivery</span>
+                <span style={{ color: '#707070' }}>Delivery Charges</span>
                 <span>{order.deliveryCharge === 0 ? 'FREE' : formatPrice(order.deliveryCharge || 0)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -246,7 +316,7 @@ export default function OrderDetails() {
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: '#707070' }}>Payment Status</span>
-                <span style={{ color: order.paymentStatus === 'PAID' ? '#287D46' : '#111111', fontWeight: 600 }}>
+                <span style={{ color: (order.paymentStatus === 'PAID' || order.paymentStatus === 'SUCCESS') ? '#287D46' : '#B45309', fontWeight: 600 }}>
                   {order.paymentStatus || 'PENDING'}
                 </span>
               </div>
@@ -254,26 +324,32 @@ export default function OrderDetails() {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '1.5rem 0' }}>
               <span style={{ fontSize: '0.9rem', fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                TOTAL PAID
+                TOTAL PAYABLE
               </span>
               <span style={{ fontSize: '1.4rem', fontWeight: 600 }}>
                 {formatPrice(order.totalAmount)}
               </span>
             </div>
 
-            {/* Delivery Address */}
+            {/* Delivery Address Snapshot */}
             <div style={{ borderTop: '1px solid #E5E5E5', paddingTop: '1.5rem', fontSize: '0.8rem' }}>
               <span style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#707070', display: 'block', marginBottom: '0.5rem' }}>
                 SHIPPING DESTINATION
               </span>
               <p style={{ margin: '0 0 0.25rem 0', fontWeight: 600 }}>
-                {order.shippingAddress?.fullName || 'Customer'}
+                {order.shippingFullName || order.shippingAddress?.fullName || 'Customer'}
+                <span style={{ fontSize: '0.65rem', marginLeft: '8px', padding: '1px 6px', backgroundColor: '#111111', color: '#FFFFFF', textTransform: 'uppercase' }}>
+                  {order.shippingAddressType || order.shippingAddress?.addressType || 'HOME'}
+                </span>
               </p>
               <p style={{ margin: 0, color: '#707070', lineHeight: 1.5 }}>
-                {order.shippingAddress?.streetAddress}, {order.shippingAddress?.city}, {order.shippingAddress?.state} - {order.shippingAddress?.postalCode}
+                {(order.shippingApartmentSuite || order.shippingAddress?.apartmentSuite) ? `${order.shippingApartmentSuite || order.shippingAddress?.apartmentSuite}, ` : ''}
+                {order.shippingStreetAddress || order.shippingAddress?.streetAddress}
+                {(order.shippingLandmark || order.shippingAddress?.landmark) ? `, Landmark: ${order.shippingLandmark || order.shippingAddress?.landmark}` : ''}
+                , {order.shippingCity || order.shippingAddress?.city}, {order.shippingState || order.shippingAddress?.state} - {order.shippingPostalCode || order.shippingAddress?.postalCode}
               </p>
               <p style={{ margin: '0.5rem 0 0 0', color: '#707070' }}>
-                Tel: {order.shippingAddress?.mobileNumber}
+                Tel: {order.shippingMobileNumber || order.shippingAddress?.mobileNumber || 'N/A'}
               </p>
             </div>
           </div>

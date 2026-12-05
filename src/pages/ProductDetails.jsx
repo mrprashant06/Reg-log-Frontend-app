@@ -1,12 +1,60 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import CustomerHeader from '../components/CustomerHeader';
 import ProductCard from '../components/ProductCard';
+import LazyImage from '../components/common/LazyImage';
+import ScrollReveal from '../components/common/ScrollReveal';
+import PageTransition from '../components/common/PageTransition';
+import { ProductDetailSkeleton } from '../components/common/Skeletons';
 import { getProductById, getProductRecommendations } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
-import { Heart, ShoppingBag, Check, ChevronDown, ChevronUp, Ruler, X } from 'lucide-react';
+import { Heart, ShoppingBag, Check, ChevronDown, ChevronUp, Ruler, X, Zap, Plus, Minus } from 'lucide-react';
+
+const COLOR_HEX_FALLBACK = {
+  black: '#111827',
+  obsidian: '#111827',
+  charcoal: '#1F2937',
+  navy: '#1E293B',
+  white: '#F9FAFB',
+  chalk: '#F9FAFB',
+  ecru: '#EFECE6',
+  ivory: '#FAF8F5',
+  cream: '#F5F0E6',
+  beige: '#D6C7B2',
+  sand: '#C9B99F',
+  khaki: '#BDB76B',
+  olive: '#556B2F',
+  sage: '#84A98C',
+  green: '#166534',
+  emerald: '#047857',
+  blue: '#1D4ED8',
+  indigo: '#312E81',
+  denim: '#3B5998',
+  red: '#B91C1C',
+  crimson: '#991B1B',
+  burgundy: '#6B1D2F',
+  maroon: '#581C1C',
+  pink: '#DB2777',
+  rose: '#E11D48',
+  gold: '#B45309',
+  mustard: '#CA8A04',
+  brown: '#78350F',
+  tan: '#B47B48',
+  grey: '#6B7280',
+  gray: '#6B7280',
+  silver: '#CBD5E1',
+};
+
+function resolveFallbackColorHex(colorName) {
+  if (!colorName) return '#111827';
+  const normalized = colorName.toLowerCase();
+  for (const [key, hex] of Object.entries(COLOR_HEX_FALLBACK)) {
+    if (normalized.includes(key)) return hex;
+  }
+  return '#334155';
+}
 
 export default function ProductDetails() {
   const { id } = useParams();
@@ -24,14 +72,93 @@ export default function ProductDetails() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [addingToBag, setAddingToBag] = useState(false);
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [buyingNow, setBuyingNow] = useState(false);
   const [addedSuccess, setAddedSuccess] = useState(false);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
+  const [blinkPulse, setBlinkPulse] = useState(0);
+  const [activeBlink, setActiveBlink] = useState('');
+  const blinkTimerRef = useRef(null);
 
   // Accordion states
   const [openAccordion, setOpenAccordion] = useState('materials');
 
   const isWishlisted = isInWishlist(product?.id);
+
+  const variants = useMemo(() => product?.variants || [], [product]);
+
+  const colorOptions = useMemo(() => {
+    const names = product?.availableColors?.length
+      ? product.availableColors
+      : [...new Set(variants.map((v) => v.color).filter(Boolean))];
+    return names.map((color) => {
+      const match = variants.find((v) => v.color === color && v.colorHex);
+      return {
+        color,
+        hex: match?.colorHex || resolveFallbackColorHex(color),
+      };
+    });
+  }, [product, variants]);
+
+  const sizeOptions = useMemo(() => {
+    if (product?.availableSizes?.length) return product.availableSizes;
+    const fromVariants = [...new Set(variants.map((v) => v.size).filter(Boolean))];
+    return fromVariants.length > 0 ? fromVariants : ['XS', 'S', 'M', 'L', 'XL'];
+  }, [product, variants]);
+
+  const activeVariant = useMemo(() => {
+    if (!variants.length) return null;
+    return (
+      variants.find((v) => v.color === selectedColor && v.size === selectedSize) ||
+      variants.find((v) => v.color === selectedColor) ||
+      variants.find((v) => v.size === selectedSize) ||
+      variants[0]
+    );
+  }, [variants, selectedColor, selectedSize]);
+
+  const activeColorHex = useMemo(() => {
+    const opt = colorOptions.find((c) => c.color === selectedColor);
+    return activeVariant?.colorHex || opt?.hex || resolveFallbackColorHex(selectedColor);
+  }, [colorOptions, activeVariant, selectedColor]);
+
+  const effectiveSellingPrice = useMemo(() => {
+    if (!product) return 0;
+    return Number(product.sellingPrice || 0) + Number(activeVariant?.additionalPrice || 0);
+  }, [product, activeVariant]);
+
+  const effectiveOriginalPrice = useMemo(() => {
+    if (!product?.originalPrice) return null;
+    return Number(product.originalPrice) + Number(activeVariant?.additionalPrice || 0);
+  }, [product, activeVariant]);
+
+  const effectiveStock = useMemo(() => {
+    if (activeVariant && activeVariant.stockQuantity !== undefined && activeVariant.stockQuantity !== null) {
+      return activeVariant.stockQuantity;
+    }
+    return product?.availableStock ?? 0;
+  }, [activeVariant, product]);
+
+  const allImages = useMemo(() => {
+    const raw = product?.images?.map(i => i.imageUrl) || product?.imageUrls || (product?.imageUrl ? [product.imageUrl] : []);
+    if (!selectedImage || !raw.includes(selectedImage)) return raw;
+    return [selectedImage, ...raw.filter((u) => u !== selectedImage)];
+  }, [product, selectedImage]);
+
+  const triggerVariantBlink = (source) => {
+    if (blinkTimerRef.current) clearTimeout(blinkTimerRef.current);
+    setActiveBlink('');
+    requestAnimationFrame(() => {
+      setBlinkPulse((prev) => prev + 1);
+      setActiveBlink(source);
+      blinkTimerRef.current = setTimeout(() => setActiveBlink(''), 620);
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      if (blinkTimerRef.current) clearTimeout(blinkTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     async function loadData() {
@@ -46,12 +173,12 @@ export default function ProductDetails() {
           setSelectedImage(imgs[0]);
         }
 
-        if (data.availableSizes && data.availableSizes.length > 0) {
-          setSelectedSize(data.availableSizes[0]);
-        }
-        if (data.availableColors && data.availableColors.length > 0) {
-          setSelectedColor(data.availableColors[0]);
-        }
+        const firstVariant = data.variants?.[0];
+        const initialSize = data.availableSizes?.[0] || firstVariant?.size || '';
+        const initialColor = data.availableColors?.[0] || firstVariant?.color || '';
+        setSelectedSize(initialSize);
+        setSelectedColor(initialColor);
+        setQuantity(1);
 
         const related = await getProductRecommendations(id, 4);
         setRelatedProducts(related || []);
@@ -66,26 +193,102 @@ export default function ProductDetails() {
     window.scrollTo(0, 0);
   }, [id, authToken]);
 
-  const handleAddToBag = async () => {
+  const applyVariantSelection = (nextColor, nextSize, source) => {
+    let resolvedColor = nextColor;
+    let resolvedSize = nextSize;
+    let nextVariant = variants.find((v) => v.color === resolvedColor && v.size === resolvedSize && v.stockQuantity > 0);
+
+    if (!nextVariant && variants.length > 0) {
+      if (source === 'color') {
+        const match = variants.find((v) => v.color === resolvedColor && v.stockQuantity > 0) || variants.find((v) => v.color === resolvedColor);
+        if (match?.size) resolvedSize = match.size;
+        nextVariant = match;
+      } else {
+        const match = variants.find((v) => v.size === resolvedSize && v.stockQuantity > 0) || variants.find((v) => v.size === resolvedSize);
+        if (match?.color) resolvedColor = match.color;
+        nextVariant = match;
+      }
+    }
+
+    setSelectedColor(resolvedColor);
+    setSelectedSize(resolvedSize);
+
+    const nextStock = nextVariant?.stockQuantity ?? product?.availableStock ?? 99;
+    if (nextStock > 0 && quantity > nextStock) {
+      setQuantity(nextStock);
+    }
+
+    const imgs = product?.images?.map(i => i.imageUrl) || product?.imageUrls || [];
+    if (source === 'color' && imgs.length > 1) {
+      const colorIdx = colorOptions.findIndex((c) => c.color === resolvedColor);
+      if (colorIdx >= 0) {
+        setSelectedImage(imgs[colorIdx % imgs.length]);
+      }
+    }
+
+    triggerVariantBlink(source);
+  };
+
+  const handleSelectColor = (color) => {
+    if (color === selectedColor) {
+      triggerVariantBlink('color');
+      return;
+    }
+    applyVariantSelection(color, selectedSize, 'color');
+  };
+
+  const handleSelectSize = (size) => {
+    if (size === selectedSize) {
+      triggerVariantBlink('size');
+      return;
+    }
+    applyVariantSelection(selectedColor, size, 'size');
+  };
+
+  const handleAddToCart = async () => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: window.location.pathname } });
       return;
     }
 
     try {
-      setAddingToBag(true);
+      setAddingToCart(true);
       await addToCart({
         productId: product.id,
-        selectedSize: selectedSize || 'Standard',
-        selectedColor: selectedColor || 'Standard',
+        variantId: activeVariant?.id,
+        selectedSize: selectedSize || (product.availableSizes?.[0] || 'M'),
+        selectedColor: selectedColor || (product.availableColors?.[0] || 'Standard'),
         quantity: quantity,
       });
       setAddedSuccess(true);
-      setTimeout(() => setAddedSuccess(false), 3000);
+      setTimeout(() => setAddedSuccess(false), 3500);
     } catch (err) {
-      console.error('Failed to add to bag:', err);
+      console.error('Failed to add to cart:', err);
     } finally {
-      setAddingToBag(false);
+      setAddingToCart(false);
+    }
+  };
+
+  const handleBuyNow = async () => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: '/checkout' } });
+      return;
+    }
+
+    try {
+      setBuyingNow(true);
+      await addToCart({
+        productId: product.id,
+        variantId: activeVariant?.id,
+        selectedSize: selectedSize || (product.availableSizes?.[0] || 'M'),
+        selectedColor: selectedColor || (product.availableColors?.[0] || 'Standard'),
+        quantity: quantity,
+      });
+      navigate('/checkout');
+    } catch (err) {
+      console.error('Failed to buy now:', err);
+    } finally {
+      setBuyingNow(false);
     }
   };
 
@@ -100,12 +303,12 @@ export default function ProductDetails() {
 
   if (loading) {
     return (
-      <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
-        <CustomerHeader />
-        <div style={{ textAlign: 'center', padding: '10rem 2rem', fontSize: '0.85rem', color: '#707070' }}>
-          LOADING GARMENT DETAILS...
+      <PageTransition>
+        <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
+          <CustomerHeader />
+          <ProductDetailSkeleton />
         </div>
-      </div>
+      </PageTransition>
     );
   }
 
@@ -125,18 +328,34 @@ export default function ProductDetails() {
     );
   }
 
-  const allImages = product.images?.map(i => i.imageUrl) || product.imageUrls || [product.imageUrl];
-
   return (
-    <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
-      <CustomerHeader />
+    <PageTransition>
+      <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
+        <CustomerHeader />
 
       <main style={{ maxWidth: '1600px', margin: '0 auto', padding: '2rem' }}>
         {/* Breadcrumb */}
         <div style={{ marginBottom: '2rem', fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#707070' }}>
           <Link to="/" style={{ color: 'inherit', textDecoration: 'none' }}>HOME</Link>
           <span style={{ margin: '0 8px' }}>/</span>
-          <Link to="/products" style={{ color: 'inherit', textDecoration: 'none' }}>COLLECTION</Link>
+          {product.gender === 'MEN' ? (
+            <Link to="/men" style={{ color: 'inherit', textDecoration: 'none' }}>MEN</Link>
+          ) : product.gender === 'WOMEN' ? (
+            <Link to="/women" style={{ color: 'inherit', textDecoration: 'none' }}>WOMEN</Link>
+          ) : (
+            <Link to="/products" style={{ color: 'inherit', textDecoration: 'none' }}>COLLECTION</Link>
+          )}
+          {product.category?.name && (
+            <>
+              <span style={{ margin: '0 8px' }}>/</span>
+              <Link
+                to={product.gender === 'MEN' ? `/men?categorySlug=${product.category.slug}` : product.gender === 'WOMEN' ? `/women?categorySlug=${product.category.slug}` : `/products?categorySlug=${product.category.slug}`}
+                style={{ color: 'inherit', textDecoration: 'none' }}
+              >
+                {product.category.name}
+              </Link>
+            </>
+          )}
           <span style={{ margin: '0 8px' }}>/</span>
           <span style={{ color: '#111111' }}>{product.name}</span>
         </div>
@@ -155,6 +374,7 @@ export default function ProductDetails() {
             {allImages.map((imgUrl, idx) => (
               <div
                 key={idx}
+                className={idx === 0 && activeBlink ? 'aura-gallery-blink' : ''}
                 style={{
                   position: 'relative',
                   width: '100%',
@@ -164,14 +384,55 @@ export default function ProductDetails() {
               >
                 <img
                   src={imgUrl}
-                  alt={`${product.name} angle ${idx + 1}`}
+                  alt={`${product.name} ${selectedColor || ''} angle ${idx + 1}`.trim()}
                   style={{
                     width: '100%',
+                    height: 'auto',
                     display: 'block',
                     objectFit: 'cover',
                   }}
                   loading={idx === 0 ? 'eager' : 'lazy'}
                 />
+                {idx === 0 && (selectedColor || selectedSize) && (
+                  <div
+                    key={blinkPulse}
+                    className={blinkPulse > 0 ? 'aura-variant-blink' : ''}
+                    style={{
+                      position: 'absolute',
+                      bottom: '14px',
+                      left: '14px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '7px',
+                      padding: '6px 12px',
+                      backgroundColor: 'rgba(255, 255, 255, 0.92)',
+                      backdropFilter: 'blur(6px)',
+                      border: '1px solid rgba(17, 17, 17, 0.14)',
+                      fontSize: '0.7rem',
+                      fontWeight: 500,
+                      letterSpacing: '0.08em',
+                      textTransform: 'uppercase',
+                      color: '#111111',
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    {selectedColor && (
+                      <span
+                        style={{
+                          width: '9px',
+                          height: '9px',
+                          borderRadius: '50%',
+                          backgroundColor: activeColorHex,
+                          border: '1px solid rgba(0,0,0,0.2)',
+                          flexShrink: 0,
+                        }}
+                      />
+                    )}
+                    <span>
+                      {[selectedColor, selectedSize ? `Size ${selectedSize}` : ''].filter(Boolean).join(' · ')}
+                    </span>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -180,19 +441,23 @@ export default function ProductDetails() {
           <div style={{ position: 'sticky', top: '100px', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             <div>
               <span className="aura-product-brand" style={{ fontSize: '0.75rem', letterSpacing: '0.15em' }}>
-                {product.brand || 'AURA'}
+                {product.brand || 'VASTRA'}
               </span>
               <h1 style={{ fontSize: '1.6rem', fontWeight: 400, letterSpacing: '0.04em', margin: '0.35rem 0 0.75rem 0' }}>
                 {product.name}
               </h1>
 
-              <div className="aura-product-prices" style={{ marginBottom: '1.25rem' }}>
+              <div
+                key={`price-${effectiveSellingPrice}`}
+                className={`aura-product-prices ${effectiveSellingPrice !== product.sellingPrice ? 'aura-variant-blink' : ''}`}
+                style={{ marginBottom: '1.25rem', borderRadius: '2px' }}
+              >
                 <span style={{ fontSize: '1.25rem', fontWeight: 500 }}>
-                  {formatPrice(product.sellingPrice)}
+                  {formatPrice(effectiveSellingPrice)}
                 </span>
-                {product.originalPrice && product.originalPrice > product.sellingPrice && (
+                {effectiveOriginalPrice && effectiveOriginalPrice > effectiveSellingPrice && (
                   <span style={{ fontSize: '1rem', color: '#999999', textDecoration: 'line-through' }}>
-                    {formatPrice(product.originalPrice)}
+                    {formatPrice(effectiveOriginalPrice)}
                   </span>
                 )}
                 {product.discountPercentage > 0 && (
@@ -208,39 +473,74 @@ export default function ProductDetails() {
             </div>
 
             {/* Color Swatches */}
-            {product.availableColors && product.availableColors.length > 0 && (
+            {colorOptions.length > 0 && (
               <div style={{ borderTop: '1px solid #E5E5E5', paddingTop: '1.25rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
-                  <span>COLOUR: {selectedColor}</span>
-                </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  {product.availableColors.map((color) => (
-                    <button
-                      key={color}
-                      onClick={() => setSelectedColor(color)}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.65rem' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <span>COLOUR:</span>
+                    <span
                       style={{
-                        padding: '6px 12px',
-                        border: selectedColor === color ? '1px solid #111111' : '1px solid #E5E5E5',
-                        background: '#FFFFFF',
-                        fontSize: '0.75rem',
-                        cursor: 'pointer',
-                        fontWeight: selectedColor === color ? 600 : 400,
+                        width: '10px',
+                        height: '10px',
+                        borderRadius: '50%',
+                        backgroundColor: activeColorHex,
+                        border: '1px solid rgba(0,0,0,0.2)',
+                        display: 'inline-block',
                       }}
-                    >
-                      {color}
-                    </button>
-                  ))}
+                    />
+                    <strong>{selectedColor}</strong>
+                  </span>
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {colorOptions.map(({ color, hex }) => {
+                    const isSelected = selectedColor === color;
+                    return (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() => handleSelectColor(color)}
+                        className={isSelected && activeBlink ? 'aura-variant-blink' : ''}
+                        aria-pressed={isSelected}
+                        style={{
+                          padding: '7px 14px',
+                          border: isSelected ? '1px solid #111111' : '1px solid #D4D4D4',
+                          backgroundColor: isSelected ? '#111111' : '#FFFFFF',
+                          color: isSelected ? '#FFFFFF' : '#111111',
+                          fontSize: '0.76rem',
+                          letterSpacing: '0.04em',
+                          cursor: 'pointer',
+                          fontWeight: isSelected ? 600 : 400,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: '11px',
+                            height: '11px',
+                            borderRadius: '50%',
+                            backgroundColor: hex,
+                            border: isSelected ? '1.5px solid #FFFFFF' : '1px solid rgba(0,0,0,0.22)',
+                            flexShrink: 0,
+                          }}
+                        />
+                        <span>{color}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
 
-            {/* Size Selector with Stock Warning */}
+            {/* Size Selector with Variant Stock */}
             <div style={{ borderTop: '1px solid #E5E5E5', paddingTop: '1.25rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                 <span style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                  SELECT SIZE
+                  SELECT SIZE{selectedSize ? `: ${selectedSize}` : ''}
                 </span>
                 <button
+                  type="button"
                   onClick={() => setShowSizeGuide(true)}
                   style={{
                     background: 'none',
@@ -261,49 +561,159 @@ export default function ProductDetails() {
               </div>
 
               <div className="aura-size-chips">
-                {(product.availableSizes && product.availableSizes.length > 0
-                  ? product.availableSizes
-                  : ['XS', 'S', 'M', 'L', 'XL']
-                ).map((size) => (
-                  <button
-                    key={size}
-                    className={`aura-size-chip ${selectedSize === size ? 'selected' : ''}`}
-                    onClick={() => setSelectedSize(size)}
-                  >
-                    {size}
-                  </button>
-                ))}
+                {sizeOptions.map((size) => {
+                  const matchingVariant = variants.length
+                    ? variants.find((v) => v.size === size && v.color === selectedColor) || variants.find((v) => v.size === size)
+                    : null;
+                  const isOutOfStock = matchingVariant ? matchingVariant.stockQuantity <= 0 : false;
+                  const isSelected = selectedSize === size;
+                  return (
+                    <button
+                      key={size}
+                      type="button"
+                      disabled={isOutOfStock}
+                      aria-pressed={isSelected}
+                      className={`aura-size-chip ${isSelected ? 'selected' : ''} ${isOutOfStock ? 'out-of-stock' : ''} ${isSelected && activeBlink ? 'aura-variant-blink' : ''}`}
+                      onClick={() => handleSelectSize(size)}
+                    >
+                      {size}
+                    </button>
+                  );
+                })}
               </div>
 
-              {product.availableStock > 0 && product.availableStock <= 5 && (
-                <p style={{ fontSize: '0.72rem', color: '#B45309', margin: '0.75rem 0 0 0', letterSpacing: '0.05em' }}>
-                  FEW ITEMS LEFT IN STOCK ({product.availableStock} remaining)
-                </p>
-              )}
+              {/* Live Active Variant Selection Confirmation Bar */}
+              <div
+                key={`summary-${blinkPulse}`}
+                className={blinkPulse > 0 ? 'aura-summary-blink' : ''}
+                style={{
+                  marginTop: '0.9rem',
+                  padding: '0.65rem 0.85rem',
+                  backgroundColor: '#FAFAFA',
+                  border: '1px solid #E5E5E5',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.5rem',
+                  fontSize: '0.73rem',
+                  letterSpacing: '0.05em',
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#111111', fontWeight: 500 }}>
+                  <span
+                    style={{
+                      width: '8px',
+                      height: '8px',
+                      borderRadius: '50%',
+                      backgroundColor: activeColorHex,
+                      border: '1px solid rgba(0,0,0,0.2)',
+                    }}
+                  />
+                  <span>
+                    {selectedColor || 'Standard'} · Size {selectedSize || 'One Size'}
+                  </span>
+                </span>
+                <span style={{ color: effectiveStock > 5 ? '#166534' : effectiveStock > 0 ? '#B45309' : '#B91C1C', fontWeight: 600 }}>
+                  {effectiveStock === 0
+                    ? 'OUT OF STOCK'
+                    : effectiveStock <= 5
+                      ? `ONLY ${effectiveStock} LEFT IN STOCK`
+                      : `${effectiveStock} IN STOCK`}
+                </span>
+                {activeVariant?.sku && (
+                  <span style={{ width: '100%', fontSize: '0.68rem', color: '#707070', letterSpacing: '0.08em' }}>
+                    SKU: {activeVariant.sku}
+                  </span>
+                )}
+              </div>
             </div>
 
-            {/* Primary Action Buttons: Add to Bag & Wishlist */}
+            {/* Quantity Selector */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E5E5E5', paddingTop: '1.25rem' }}>
+              <span style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                QUANTITY
+              </span>
+              <div style={{ display: 'inline-flex', alignItems: 'center', border: '1px solid #E5E5E5' }}>
+                <button
+                  type="button"
+                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  style={{ background: 'none', border: 'none', padding: '6px 12px', cursor: 'pointer' }}
+                >
+                  <Minus size={13} />
+                </button>
+                <span style={{ fontSize: '0.8rem', padding: '0 8px', minWidth: '28px', textAlign: 'center', fontWeight: 500 }}>
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity(Math.min(effectiveStock || 99, quantity + 1))}
+                  style={{ background: 'none', border: 'none', padding: '6px 12px', cursor: 'pointer' }}
+                >
+                  <Plus size={13} />
+                </button>
+              </div>
+            </div>
+
+            {/* Two Options: BUY NOW & ADD TO CART */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.5rem' }}>
+              {/* Option 1: BUY NOW */}
               <button
-                onClick={handleAddToBag}
-                disabled={addingToBag}
+                type="button"
+                onClick={handleBuyNow}
+                disabled={buyingNow || effectiveStock === 0}
                 className="aura-btn aura-btn-primary aura-btn-full"
-                style={{ padding: '1rem', fontSize: '0.8rem' }}
+                style={{
+                  padding: '1rem',
+                  fontSize: '0.82rem',
+                  letterSpacing: '0.12em',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                }}
               >
-                <ShoppingBag size={16} />
-                {addingToBag ? 'ADDING...' : addedSuccess ? 'ADDED TO SHOPPING BAG' : 'ADD TO BAG'}
+                <Zap size={16} fill="#FFFFFF" />
+                {buyingNow ? 'PROCEEDING TO CHECKOUT...' : effectiveStock === 0 ? 'OUT OF STOCK' : 'BUY NOW'}
               </button>
 
+              {/* Option 2: ADD TO CART */}
               <button
+                type="button"
+                onClick={handleAddToCart}
+                disabled={addingToCart || effectiveStock === 0}
+                className="aura-btn aura-btn-secondary aura-btn-full"
+                style={{
+                  padding: '0.95rem',
+                  fontSize: '0.82rem',
+                  letterSpacing: '0.12em',
+                  fontWeight: 500,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  border: '1px solid #111111',
+                  color: '#111111',
+                  backgroundColor: '#FFFFFF',
+                }}
+              >
+                {addedSuccess ? <Check size={16} color="#287D46" /> : <ShoppingBag size={16} />}
+                {addingToCart ? 'ADDING TO CART...' : addedSuccess ? 'ADDED TO CART' : 'ADD TO CART'}
+              </button>
+
+              {/* Wishlist Button */}
+              <button
+                type="button"
                 onClick={() => toggleWishlist(product.id)}
                 className="aura-btn aura-btn-secondary aura-btn-full"
-                style={{ padding: '0.85rem', fontSize: '0.8rem' }}
+                style={{ padding: '0.75rem', fontSize: '0.75rem', borderColor: '#E5E5E5', color: '#707070' }}
               >
                 <Heart
-                  size={16}
+                  size={15}
                   strokeWidth={1.5}
                   fill={isWishlisted ? '#C62828' : 'none'}
-                  color={isWishlisted ? '#C62828' : '#111111'}
+                  color={isWishlisted ? '#C62828' : '#707070'}
                 />
                 {isWishlisted ? 'SAVED TO WISHLIST' : 'SAVE TO WISHLIST'}
               </button>
@@ -443,5 +853,6 @@ export default function ProductDetails() {
         </div>
       )}
     </div>
+    </PageTransition>
   );
 }

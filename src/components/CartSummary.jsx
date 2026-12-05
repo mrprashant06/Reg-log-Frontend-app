@@ -149,7 +149,7 @@ export default function CartSummary({ cart, onCheckout, showCheckoutButton = tru
         }}
       >
         <ShieldCheck size={15} style={{ color: '#06b6d4' }} />
-        <span>Razorpay 256-Bit SSL Encrypted Payment</span>
+        <span>PayU 256-Bit SSL Encrypted Payment</span>
       </div>
     </div>
   );

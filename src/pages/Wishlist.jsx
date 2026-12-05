@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import CustomerHeader from '../components/CustomerHeader';
+import PageTransition from '../components/common/PageTransition';
+import LazyImage from '../components/common/LazyImage';
+import ScrollReveal from '../components/common/ScrollReveal';
 import { useWishlist } from '../context/WishlistContext';
 import { useAuth } from '../context/AuthContext';
 import { Heart, Trash2, ShoppingBag, ArrowRight, Check } from 'lucide-react';
@@ -46,8 +49,9 @@ export default function Wishlist() {
   const items = wishlist?.items || [];
 
   return (
-    <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
-      <CustomerHeader />
+    <PageTransition>
+      <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
+        <CustomerHeader />
 
       <main style={{ maxWidth: '1600px', margin: '3rem auto 6rem auto', padding: '0 2rem' }}>
         {/* Wishlist Header */}
@@ -141,16 +145,12 @@ export default function Wishlist() {
                       marginBottom: '0.85rem',
                     }}
                   >
-                    <Link to={`/products/${product.id}`}>
-                      <img
+                    <Link to={`/products/${product.id}`} style={{ display: 'block', width: '100%', height: '100%' }}>
+                      <LazyImage
                         src={product.imageUrl || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=800&auto=format&fit=crop'}
                         alt={product.name}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          transition: 'transform 0.5s ease',
-                        }}
+                        aspectRatio="2 / 3"
+                        sizes="(max-width: 768px) 50vw, 25vw"
                       />
                     </Link>
 
@@ -242,5 +242,6 @@ export default function Wishlist() {
         )}
       </main>
     </div>
+    </PageTransition>
   );
 }
