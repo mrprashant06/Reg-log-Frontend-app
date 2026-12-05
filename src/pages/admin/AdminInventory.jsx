@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import AdminLayout from './AdminLayout';
 import { useAuth } from '../../context/AuthContext';
 import {
+  API_BASE,
   getAdminInventorySummary,
   adjustAdminStock,
   getAdminStockMovements,
@@ -43,7 +44,7 @@ export default function AdminInventory() {
       setError('');
       const [sumData, prodRes, movData] = await Promise.all([
         getAdminInventorySummary(authToken),
-        fetch('/api/v1/admin/products?size=500', {
+        fetch(`${API_BASE}/v1/admin/products?size=500`, {
           headers: { Authorization: `Bearer ${authToken}` },
         }).then((r) => r.json()),
         getAdminStockMovements(authToken),

@@ -3,8 +3,9 @@
  * Interacts with Spring Boot Backend (Java 21 + MySQL 8.0 + PayU Payment Gateway)
  */
 
-const API_BASE = '/api';
-const AUTH_BASE = '/api/auth';
+export const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+export const API_BASE = `${API_ORIGIN}/api`;
+const AUTH_BASE = `${API_ORIGIN}/api/auth`;
 
 function authHeaders(token) {
   const headers = { 'Content-Type': 'application/json' };

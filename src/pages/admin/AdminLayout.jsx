@@ -28,6 +28,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { API_BASE } from '../../services/api';
 import '../../styles/admin-theme.css';
 
 export default function AdminLayout({ children, title = 'Executive Overview', section = 'Executive' }) {
@@ -88,9 +89,9 @@ export default function AdminLayout({ children, title = 'Executive Overview', se
       try {
         const headers = { Authorization: `Bearer ${authToken}` };
         const [invRes, ordRes, notifRes] = await Promise.all([
-          fetch('/api/v1/admin/inventory/summary', { headers }).then((r) => r.ok ? r.json() : null).catch(() => null),
-          fetch('/api/v1/admin/orders?page=0&size=5', { headers }).then((r) => r.ok ? r.json() : null).catch(() => null),
-          fetch('/api/v1/admin/notifications?status=FAILED&size=5', { headers }).then((r) => r.ok ? r.json() : null).catch(() => null),
+          fetch(`${API_BASE}/v1/admin/inventory/summary`, { headers }).then((r) => r.ok ? r.json() : null).catch(() => null),
+          fetch(`${API_BASE}/v1/admin/orders?page=0&size=5`, { headers }).then((r) => r.ok ? r.json() : null).catch(() => null),
+          fetch(`${API_BASE}/v1/admin/notifications?status=FAILED&size=5`, { headers }).then((r) => r.ok ? r.json() : null).catch(() => null),
         ]);
         if (cancelled) return;
         const alerts = [];

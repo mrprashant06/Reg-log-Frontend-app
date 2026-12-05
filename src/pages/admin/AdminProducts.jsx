@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import AdminLayout from './AdminLayout';
 import { useAuth } from '../../context/AuthContext';
 import {
+  API_BASE,
   createAdminProduct,
   updateAdminProduct,
   deleteAdminProduct,
@@ -64,7 +65,7 @@ export default function AdminProducts() {
     try {
       setLoading(true);
       setError('');
-      const response = await fetch('/api/v1/admin/products?size=500', {
+      const response = await fetch(`${API_BASE}/v1/admin/products?size=500`, {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${authToken}`,
