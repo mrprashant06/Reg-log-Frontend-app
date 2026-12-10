@@ -17,10 +17,7 @@ import {
   processCodPayment,
 } from '../services/api';
 import { navigateToPayuGateway } from '../utils/paymentHelpers';
-import {
-  IndianMobileInput,
-  PincodeLocationFields,
-} from '../components/common/AddressLocationInputs';
+import AddressFormSection from '../components/common/AddressFormSection';
 import {
   extractTenDigitIndianMobile,
   formatIndianMobileWithCode,
@@ -71,6 +68,7 @@ export default function Checkout() {
     mobileNumber: extractTenDigitIndianMobile(user?.phone || user?.phoneNumber || ''),
     streetAddress: '',
     apartmentSuite: '',
+    buildingName: '',
     landmark: '',
     city: '',
     state: '',
@@ -78,6 +76,8 @@ export default function Checkout() {
     country: 'India',
     addressType: 'HOME',
     isDefault: false,
+    latitude: null,
+    longitude: null,
   };
   const [addressForm, setAddressForm] = useState(initialAddressForm);
 
@@ -130,18 +130,24 @@ export default function Checkout() {
   // Save new address or update existing address
   const handleSaveAddress = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!e.nativeEvent?.submitter && document.activeElement?.id?.endsWith('-pincode')) {
       return;
     }
-    if (e.currentTarget?.reportValidity && !e.currentTarget.reportValidity()) {
-      return;
-    }
-    if (!addressForm.fullName.trim() || !addressForm.streetAddress.trim() || !addressForm.city.trim() || !addressForm.state.trim()) {
-      setErrorMsg('Please complete all required address fields.');
+    if (!addressForm.fullName.trim()) {
+      setErrorMsg('Please enter recipient full name.');
       return;
     }
     if (!isValidIndianMobile10(addressForm.mobileNumber)) {
       setErrorMsg('Please enter a valid 10-digit Indian mobile number after +91.');
+      return;
+    }
+    if (!addressForm.apartmentSuite.trim()) {
+      setErrorMsg('Please enter your House / Flat / Door number.');
+      return;
+    }
+    if (!addressForm.streetAddress.trim() || !addressForm.city.trim() || !addressForm.state.trim()) {
+      setErrorMsg('Please complete street/area, city, and state.');
       return;
     }
     if (!isValidIndianPincode6(addressForm.postalCode)) {
@@ -149,16 +155,31 @@ export default function Checkout() {
       return;
     }
 
+    const normalizedType = ['HOME', 'WORK', 'OTHER'].includes(String(addressForm.addressType || '').toUpperCase())
+      ? String(addressForm.addressType).toUpperCase()
+      : 'HOME';
+
     const payload = {
       ...addressForm,
       fullName: addressForm.fullName.trim(),
       mobileNumber: formatIndianMobileWithCode(addressForm.mobileNumber),
       streetAddress: addressForm.streetAddress.trim(),
       apartmentSuite: addressForm.apartmentSuite.trim(),
+      buildingName: addressForm.buildingName ? addressForm.buildingName.trim() : '',
       landmark: addressForm.landmark ? addressForm.landmark.trim() : '',
       city: addressForm.city.trim(),
       state: addressForm.state.trim(),
       postalCode: sanitizePincode6(addressForm.postalCode),
+      country: addressForm.country ? addressForm.country.trim() : 'India',
+      addressType: normalizedType,
+      latitude:
+        addressForm.latitude !== null && addressForm.latitude !== '' && !Number.isNaN(Number(addressForm.latitude))
+          ? Number(addressForm.latitude)
+          : null,
+      longitude:
+        addressForm.longitude !== null && addressForm.longitude !== '' && !Number.isNaN(Number(addressForm.longitude))
+          ? Number(addressForm.longitude)
+          : null,
     };
 
     try {
@@ -166,18 +187,18 @@ export default function Checkout() {
       setErrorMsg('');
 
       if (editingAddressId) {
-        // Update existing address
         const updated = await updateAddress(editingAddressId, payload, authToken);
         setAddresses((prev) =>
-          prev.map((a) => (a.id === editingAddressId ? updated : a))
+          prev.map((a) => {
+            if (a.id === editingAddressId) return updated;
+            return payload.isDefault ? { ...a, isDefault: false, default: false } : a;
+          })
         );
         setSelectedAddressId(updated.id);
         setEditingAddressId(null);
       } else {
-        // Add new address
         const saved = await addAddress(payload, authToken);
-        if (addressForm.isDefault) {
-          // If marked default, update others
+        if (payload.isDefault) {
           setAddresses((prev) => [
             saved,
             ...prev.map((a) => ({ ...a, isDefault: false, default: false })),
@@ -187,6 +208,7 @@ export default function Checkout() {
         }
         setSelectedAddressId(saved.id);
         setShowAddForm(false);
+        setActiveStep(3); // Automatically proceed to Order Summary after Save & Deliver Here
       }
 
       setAddressForm(initialAddressForm);
@@ -199,20 +221,25 @@ export default function Checkout() {
 
   const handleStartEdit = (addr, e) => {
     e.stopPropagation();
+    setErrorMsg('');
     setEditingAddressId(addr.id);
     setShowAddForm(false);
+    const rawType = String(addr.addressType || 'HOME').toUpperCase();
     setAddressForm({
       fullName: addr.fullName || '',
       mobileNumber: extractTenDigitIndianMobile(addr.mobileNumber || ''),
       streetAddress: addr.streetAddress || '',
       apartmentSuite: addr.apartmentSuite || '',
+      buildingName: addr.buildingName || '',
       landmark: addr.landmark || '',
       city: addr.city || '',
       state: addr.state || '',
       postalCode: sanitizePincode6(addr.postalCode || ''),
       country: addr.country || 'India',
-      addressType: addr.addressType || 'HOME',
+      addressType: rawType === 'OFFICE' ? 'WORK' : rawType,
       isDefault: Boolean(addr.isDefault || addr.default),
+      latitude: addr.latitude ?? null,
+      longitude: addr.longitude ?? null,
     });
   };
 
@@ -378,9 +405,9 @@ export default function Checkout() {
       <div style={{ backgroundColor: '#F9F9F9', minHeight: '100vh', color: '#111111' }}>
         <CustomerHeader />
 
-      <main style={{ maxWidth: '1360px', margin: '2rem auto 6rem auto', padding: '0 1.5rem' }}>
+      <main className="vastra-checkout-main" style={{ maxWidth: '1360px', margin: '2rem auto 6rem auto', padding: '0 1.5rem' }}>
         {/* Header Breadcrumb */}
-        <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="vastra-checkout-header" style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <span style={{ fontSize: '0.68rem', letterSpacing: '0.12em', color: '#707070', textTransform: 'uppercase' }}>
               VASTRA SECURE CHECKOUT
@@ -414,14 +441,7 @@ export default function Checkout() {
           </div>
         )}
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'minmax(0, 1.7fr) minmax(340px, 1fr)',
-            gap: '2rem',
-            alignItems: 'start',
-          }}
-        >
+        <div className="vastra-checkout-grid">
           {/* ========================================================= */}
           {/* LEFT COLUMN: FLIPKART-STYLE 4-STEP PROGRESSIVE ACCORDION */}
           {/* ========================================================= */}
@@ -593,102 +613,32 @@ export default function Checkout() {
                             </span>
                             <button
                               type="button"
-                              onClick={() => setEditingAddressId(null)}
-                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#707070' }}
+                              onClick={() => {
+                                setEditingAddressId(null);
+                                setErrorMsg('');
+                              }}
+                              aria-label="Cancel editing address"
+                              className="vastra-touch-btn"
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#707070', padding: '6px' }}
                             >
                               <X size={18} />
                             </button>
                           </div>
-                          <form noValidate onSubmit={handleSaveAddress} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', alignItems: 'end' }}>
-                              <input
-                                type="text"
-                                required
-                                placeholder="FULL NAME *"
-                                value={addressForm.fullName}
-                                onChange={(e) => setAddressForm({ ...addressForm, fullName: e.target.value })}
-                                style={{ padding: '0.65rem', fontSize: '0.8rem', border: '1px solid #D1D5DB', outline: 'none' }}
-                              />
-                              <IndianMobileInput
-                                id="checkout-edit-mobile"
-                                value={addressForm.mobileNumber}
-                                onChange={(val) => setAddressForm({ ...addressForm, mobileNumber: val })}
-                                showLabel={false}
-                                compact={true}
-                              />
-                            </div>
-
-                            <input
-                              type="text"
-                              required
-                              placeholder="FLAT, HOUSE NO., BUILDING, APARTMENT *"
-                              value={addressForm.apartmentSuite}
-                              onChange={(e) => setAddressForm({ ...addressForm, apartmentSuite: e.target.value })}
-                              style={{ padding: '0.65rem', fontSize: '0.8rem', border: '1px solid #D1D5DB', outline: 'none' }}
-                            />
-
-                            <input
-                              type="text"
-                              required
-                              placeholder="AREA, STREET, SECTOR, VILLAGE *"
-                              value={addressForm.streetAddress}
-                              onChange={(e) => setAddressForm({ ...addressForm, streetAddress: e.target.value })}
-                              style={{ padding: '0.65rem', fontSize: '0.8rem', border: '1px solid #D1D5DB', outline: 'none' }}
-                            />
-
-                            <input
-                              type="text"
-                              placeholder="LANDMARK (OPTIONAL, E.G. NEAR METRO STATION)"
-                              value={addressForm.landmark}
-                              onChange={(e) => setAddressForm({ ...addressForm, landmark: e.target.value })}
-                              style={{ padding: '0.65rem', fontSize: '0.8rem', border: '1px solid #D1D5DB', outline: 'none' }}
-                            />
-
-                            <PincodeLocationFields
-                              postalCode={addressForm.postalCode}
-                              city={addressForm.city}
-                              state={addressForm.state}
-                              authToken={authToken}
-                              showLabels={false}
-                              compact={true}
-                              idPrefix="checkout-edit"
-                              onChangeFields={(fields) => setAddressForm((prev) => ({ ...prev, ...fields }))}
-                            />
-
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', marginTop: '0.5rem' }}>
-                              <span style={{ fontSize: '0.75rem', color: '#707070', textTransform: 'uppercase' }}>TYPE:</span>
-                              {['HOME', 'WORK', 'OTHER'].map((type) => (
-                                <label key={type} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', cursor: 'pointer' }}>
-                                  <input
-                                    type="radio"
-                                    name="editAddressType"
-                                    checked={addressForm.addressType === type}
-                                    onChange={() => setAddressForm({ ...addressForm, addressType: type })}
-                                  />
-                                  <span>{type}</span>
-                                </label>
-                              ))}
-                            </div>
-
-                            <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
-                              <button
-                                type="submit"
-                                disabled={submitting}
-                                className="aura-btn aura-btn-primary"
-                                style={{ padding: '0.65rem 1.5rem', fontSize: '0.75rem' }}
-                              >
-                                {submitting ? 'SAVING...' : 'SAVE & UPDATE ADDRESS'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingAddressId(null)}
-                                className="aura-btn aura-btn-secondary"
-                                style={{ padding: '0.65rem 1.25rem', fontSize: '0.75rem' }}
-                              >
-                                CANCEL
-                              </button>
-                            </div>
-                          </form>
+                          <AddressFormSection
+                            idPrefix={`checkout-edit-${addr.id}`}
+                            form={addressForm}
+                            onUpdateFields={(patch) => setAddressForm((prev) => ({ ...prev, ...patch }))}
+                            onSubmit={handleSaveAddress}
+                            onCancel={() => {
+                              setEditingAddressId(null);
+                              setErrorMsg('');
+                            }}
+                            submitting={submitting}
+                            errorMsg={errorMsg}
+                            submitLabel="SAVE & UPDATE ADDRESS"
+                            cancelLabel="CANCEL"
+                            authToken={authToken}
+                          />
                         </div>
                       );
                     }
@@ -759,21 +709,46 @@ export default function Checkout() {
                             {/* Street & Landmark */}
                             <p style={{ fontSize: '0.8rem', color: '#555555', lineHeight: 1.5, margin: '4px 0 0 0' }}>
                               {addr.apartmentSuite ? `${addr.apartmentSuite}, ` : ''}
+                              {addr.buildingName ? `${addr.buildingName}, ` : ''}
                               {addr.streetAddress}
                               {addr.landmark ? `, Landmark: ${addr.landmark}` : ''}
                             </p>
-                            <p style={{ fontSize: '0.8rem', color: '#555555', margin: '2px 0 0 0' }}>
-                              {addr.city}, {addr.state} - <strong style={{ color: '#111111' }}>{addr.postalCode}</strong>
+                            <p style={{ fontSize: '0.8rem', color: '#555555', margin: '2px 0 0 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+                              <span>
+                                {addr.city}, {addr.state} - <strong style={{ color: '#111111' }}>{addr.postalCode}</strong>
+                                {addr.country && addr.country.toLowerCase() !== 'india' ? `, ${addr.country}` : ''}
+                              </span>
+                              {addr.latitude != null && addr.longitude != null && (
+                                <span
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                    fontSize: '0.68rem',
+                                    color: '#065F46',
+                                    backgroundColor: '#ECFDF5',
+                                    border: '1px solid #A7F3D0',
+                                    padding: '1px 6px',
+                                    borderRadius: '2px',
+                                  }}
+                                >
+                                  <MapPin size={11} /> GPS Pinned
+                                </span>
+                              )}
                             </p>
 
                             {/* Actions row if selected */}
                             {isSelected && (
-                              <div style={{ marginTop: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                              <div style={{ marginTop: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
                                 <button
                                   type="button"
-                                  onClick={handleDeliverHere}
-                                  className="aura-btn aura-btn-primary"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDeliverHere();
+                                  }}
+                                  className="aura-btn aura-btn-primary vastra-touch-btn"
                                   style={{
+                                    minHeight: '44px',
                                     padding: '0.65rem 1.8rem',
                                     fontSize: '0.75rem',
                                     letterSpacing: '0.08em',
@@ -893,10 +868,13 @@ export default function Checkout() {
                       onClick={() => {
                         setShowAddForm(true);
                         setEditingAddressId(null);
+                        setErrorMsg('');
                         setAddressForm(initialAddressForm);
                       }}
+                      className="vastra-touch-btn"
                       style={{
                         width: '100%',
+                        minHeight: '48px',
                         padding: '1rem',
                         border: '1px dashed #111111',
                         backgroundColor: '#FFFFFF',
@@ -916,6 +894,7 @@ export default function Checkout() {
                     </button>
                   ) : (
                     <div
+                      className="vastra-checkout-address-form"
                       style={{
                         padding: '1.5rem',
                         border: '1px solid #111111',
@@ -929,145 +908,33 @@ export default function Checkout() {
                         </span>
                         <button
                           type="button"
-                          onClick={() => setShowAddForm(false)}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#707070' }}
+                          onClick={() => {
+                            setShowAddForm(false);
+                            setErrorMsg('');
+                          }}
+                          aria-label="Close new address form"
+                          className="vastra-touch-btn"
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#707070', padding: '6px' }}
                         >
                           <X size={18} />
                         </button>
                       </div>
 
-                      <form noValidate onSubmit={handleSaveAddress} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                          <div>
-                            <label style={{ fontSize: '0.68rem', letterSpacing: '0.08em', color: '#707070', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>
-                              Full Name *
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              placeholder="e.g. Prashant Choudhary"
-                              value={addressForm.fullName}
-                              onChange={(e) => setAddressForm({ ...addressForm, fullName: e.target.value })}
-                              style={{ width: '100%', padding: '0.75rem', fontSize: '0.8rem', border: '1px solid #D1D5DB', outline: 'none' }}
-                            />
-                          </div>
-
-                          <IndianMobileInput
-                            id="checkout-new-mobile"
-                            value={addressForm.mobileNumber}
-                            onChange={(val) => setAddressForm({ ...addressForm, mobileNumber: val })}
-                            showLabel={true}
-                          />
-                        </div>
-
-                        <div>
-                          <label style={{ fontSize: '0.68rem', letterSpacing: '0.08em', color: '#707070', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>
-                            Flat, House No., Building, Company, Apartment *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="e.g. Flat 402, Highline Residences"
-                            value={addressForm.apartmentSuite}
-                            onChange={(e) => setAddressForm({ ...addressForm, apartmentSuite: e.target.value })}
-                            style={{ width: '100%', padding: '0.75rem', fontSize: '0.8rem', border: '1px solid #D1D5DB', outline: 'none' }}
-                          />
-                        </div>
-
-                        <div>
-                          <label style={{ fontSize: '0.68rem', letterSpacing: '0.08em', color: '#707070', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>
-                            Area, Street, Sector, Village *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="e.g. MG Road, Indiranagar"
-                            value={addressForm.streetAddress}
-                            onChange={(e) => setAddressForm({ ...addressForm, streetAddress: e.target.value })}
-                            style={{ width: '100%', padding: '0.75rem', fontSize: '0.8rem', border: '1px solid #D1D5DB', outline: 'none' }}
-                          />
-                        </div>
-
-                        <div>
-                          <label style={{ fontSize: '0.68rem', letterSpacing: '0.08em', color: '#707070', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>
-                            Landmark (Optional)
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="e.g. Near Indiranagar Metro Station or Behind Cafe Coffee Day"
-                            value={addressForm.landmark}
-                            onChange={(e) => setAddressForm({ ...addressForm, landmark: e.target.value })}
-                            style={{ width: '100%', padding: '0.75rem', fontSize: '0.8rem', border: '1px solid #D1D5DB', outline: 'none' }}
-                          />
-                        </div>
-
-                        <PincodeLocationFields
-                          postalCode={addressForm.postalCode}
-                          city={addressForm.city}
-                          state={addressForm.state}
-                          authToken={authToken}
-                          showLabels={true}
-                          idPrefix="checkout-new"
-                          onChangeFields={(fields) => setAddressForm((prev) => ({ ...prev, ...fields }))}
-                        />
-
-                        {/* Address Type Selection */}
-                        <div style={{ marginTop: '0.5rem' }}>
-                          <span style={{ fontSize: '0.68rem', letterSpacing: '0.08em', color: '#707070', display: 'block', marginBottom: '6px', textTransform: 'uppercase' }}>
-                            Address Type
-                          </span>
-                          <div style={{ display: 'flex', gap: '2rem' }}>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', cursor: 'pointer' }}>
-                              <input
-                                type="radio"
-                                name="newAddressType"
-                                checked={addressForm.addressType === 'HOME'}
-                                onChange={() => setAddressForm({ ...addressForm, addressType: 'HOME' })}
-                              />
-                              <span>Home (All day delivery)</span>
-                            </label>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', cursor: 'pointer' }}>
-                              <input
-                                type="radio"
-                                name="newAddressType"
-                                checked={addressForm.addressType === 'WORK'}
-                                onChange={() => setAddressForm({ ...addressForm, addressType: 'WORK' })}
-                              />
-                              <span>Work (Delivery between 10 AM - 5 PM)</span>
-                            </label>
-                          </div>
-                        </div>
-
-                        {/* Set as default checkbox */}
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', cursor: 'pointer', marginTop: '0.5rem' }}>
-                          <input
-                            type="checkbox"
-                            checked={addressForm.isDefault}
-                            onChange={(e) => setAddressForm({ ...addressForm, isDefault: e.target.checked })}
-                          />
-                          <span>Make this my default delivery address</span>
-                        </label>
-
-                        {/* Form Action Buttons */}
-                        <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
-                          <button
-                            type="submit"
-                            disabled={submitting}
-                            className="aura-btn aura-btn-primary"
-                            style={{ padding: '0.75rem 2rem', fontSize: '0.75rem' }}
-                          >
-                            {submitting ? 'SAVING...' : 'SAVE AND DELIVER HERE'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setShowAddForm(false)}
-                            className="aura-btn aura-btn-secondary"
-                            style={{ padding: '0.75rem 1.5rem', fontSize: '0.75rem' }}
-                          >
-                            CANCEL
-                          </button>
-                        </div>
-                      </form>
+                      <AddressFormSection
+                        idPrefix="checkout-new"
+                        form={addressForm}
+                        onUpdateFields={(patch) => setAddressForm((prev) => ({ ...prev, ...patch }))}
+                        onSubmit={handleSaveAddress}
+                        onCancel={() => {
+                          setShowAddForm(false);
+                          setErrorMsg('');
+                        }}
+                        submitting={submitting}
+                        errorMsg={errorMsg}
+                        submitLabel="SAVE AND DELIVER HERE"
+                        cancelLabel="CANCEL"
+                        authToken={authToken}
+                      />
                     </div>
                   )}
                 </div>
@@ -1160,11 +1027,8 @@ export default function Checkout() {
                     {items.map((item) => (
                       <div
                         key={item.id}
+                        className="vastra-checkout-item-row"
                         style={{
-                          display: 'grid',
-                          gridTemplateColumns: '70px 1fr auto',
-                          gap: '1.25rem',
-                          alignItems: 'center',
                           paddingBottom: '1.25rem',
                           borderBottom: '1px solid #F0F0F0',
                         }}
@@ -1457,9 +1321,8 @@ export default function Checkout() {
           {/* RIGHT COLUMN: FLIPKART-STYLE STICKY PRICE DETAILS CARD    */}
           {/* ========================================================= */}
           <div
+            className="vastra-checkout-summary-card"
             style={{
-              position: 'sticky',
-              top: '90px',
               backgroundColor: '#FFFFFF',
               border: '1px solid #E5E5E5',
               boxShadow: '0 2px 8px rgba(0,0,0,0.04)',

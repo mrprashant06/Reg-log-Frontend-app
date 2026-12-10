@@ -396,6 +396,33 @@ export async function lookupAddressPincode(pincode, token) {
   return data.data;
 }
 
+export async function reverseGeocodeLocation(lat, lon, token = null) {
+  const params = new URLSearchParams({
+    lat: String(lat),
+    lon: String(lon),
+  });
+  const response = await fetch(`${API_BASE}/addresses/geocode/reverse?${params.toString()}`, {
+    headers: token ? authHeaders(token) : { 'Content-Type': 'application/json' },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.message || 'Reverse geocoding service is currently unavailable.');
+  }
+  return data.data;
+}
+
+export async function searchMapLocations(query, token = null) {
+  const params = new URLSearchParams({ q: String(query || '').trim() });
+  const response = await fetch(`${API_BASE}/addresses/geocode/search?${params.toString()}`, {
+    headers: token ? authHeaders(token) : { 'Content-Type': 'application/json' },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.message || 'Location search is currently unavailable.');
+  }
+  return data.data || [];
+}
+
 export async function addAddress(addressData, token) {
   const response = await fetch(`${API_BASE}/addresses`, {
     method: 'POST',
@@ -1047,15 +1074,36 @@ export async function updateAdminRefundStatus(orderId, refundStatus, token) {
 // 7. VASTRA AI CONCIERGE CHATBOT
 // ==========================================
 
-export async function sendVastraChat({ message = '', action = null, history = [] }, token = null) {
+export async function sendVastraChat({ message = '', action = null, history = [], sessionId = null, confirmed = false }, token = null) {
   const response = await fetch(`${API_BASE}/chat`, {
     method: 'POST',
     headers: authHeaders(token),
-    body: JSON.stringify({ message, action, history }),
+    body: JSON.stringify({ message, action, history, sessionId, confirmed }),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.message || 'VASTRA AI is temporarily unavailable');
   return data.data;
+}
+
+export async function getVastraChatHistory(sessionId = null, token = null) {
+  const qs = sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : '';
+  const response = await fetch(`${API_BASE}/chat/history${qs}`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load chat history');
+  return data.data || [];
+}
+
+export async function clearVastraChatHistory(sessionId = null, token = null) {
+  const qs = sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : '';
+  const response = await fetch(`${API_BASE}/chat/history${qs}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to clear chat history');
+  return data;
 }
 
 export async function getVastraChatStatus() {

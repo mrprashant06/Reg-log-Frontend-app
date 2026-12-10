@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -18,6 +18,7 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
+  Menu,
   Search,
   Bell,
   X,
@@ -37,9 +38,14 @@ export default function AdminLayout({ children, title = 'Executive Overview', se
   const { user, logout, authToken } = useAuth();
 
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
   // Enterprise Navigation Structure
   const navSections = [
@@ -146,10 +152,18 @@ export default function AdminLayout({ children, title = 'Executive Overview', se
 
   return (
     <div className="admin-portal">
+      {mobileMenuOpen && (
+        <div
+          className="admin-mobile-backdrop"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* ====================================================================
           SIDEBAR
           ==================================================================== */}
-      <aside className={`admin-sidebar ${collapsed ? 'collapsed' : ''}`}>
+      <aside className={`admin-sidebar ${collapsed ? 'collapsed' : ''} ${mobileMenuOpen ? 'mobile-open' : ''}`}>
         <div className="admin-sidebar-header">
           <Link to="/admin" className="admin-brand">
             <div className="admin-brand-icon">V</div>
@@ -231,14 +245,26 @@ export default function AdminLayout({ children, title = 'Executive Overview', se
         {/* Topbar */}
         <header className="admin-topbar">
           <div className="admin-topbar-left">
-            <div className="admin-breadcrumbs">
-              <span>VASTRA Enterprise</span>
-              <span>/</span>
-              <span>{section}</span>
-              <span>/</span>
-              <span style={{ color: '#0F172A', fontWeight: 600 }}>{title}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <button
+                type="button"
+                className="admin-mobile-menu-btn"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-label="Toggle admin sidebar"
+              >
+                {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+              </button>
+              <div>
+                <div className="admin-breadcrumbs">
+                  <span>VASTRA Enterprise</span>
+                  <span>/</span>
+                  <span>{section}</span>
+                  <span>/</span>
+                  <span style={{ color: '#0F172A', fontWeight: 600 }}>{title}</span>
+                </div>
+                <h1 className="admin-topbar-title">{title}</h1>
+              </div>
             </div>
-            <h1 className="admin-topbar-title">{title}</h1>
           </div>
 
           <div className="admin-topbar-center">

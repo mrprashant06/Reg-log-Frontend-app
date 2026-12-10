@@ -444,17 +444,10 @@ export default function MenCollection() {
         </div>
 
         {/* Catalog Body with Collapsible Sidebar */}
-        <div style={{ maxWidth: '1440px', margin: '0 auto', padding: '0 2rem', display: 'flex', gap: '2rem' }}>
+        <div className="vastra-catalog-body">
           {/* Sidebar Filters */}
           {isFilterOpen && (
-            <aside
-              style={{
-                width: '260px',
-                flexShrink: 0,
-                borderRight: '1px solid #EEEEEE',
-                paddingRight: '1.5rem',
-              }}
-            >
+            <aside className="vastra-filter-sidebar">
               {/* Brand Filter */}
               <div style={{ marginBottom: '1.75rem' }}>
                 <h4 style={{ fontSize: '0.75rem', letterSpacing: '0.1em', textTransform: 'uppercase', margin: '0 0 0.85rem' }}>
@@ -534,7 +527,7 @@ export default function MenCollection() {
           )}
 
           {/* Product Grid Area */}
-          <div style={{ flex: 1 }}>
+          <div style={{ flex: 1, width: '100%' }}>
             {loading ? (
               <ProductGridSkeleton count={12} columns={columnCount} />
             ) : error ? (
@@ -559,6 +552,7 @@ export default function MenCollection() {
             ) : (
               <>
               <div
+                className="vastra-catalog-grid"
                 style={{
                   display: 'grid',
                   gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,

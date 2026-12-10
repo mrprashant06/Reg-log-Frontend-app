@@ -10,7 +10,7 @@ import { getProductById, getProductRecommendations } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
-import { Heart, ShoppingBag, Check, ChevronDown, ChevronUp, Ruler, X, Zap, Plus, Minus } from 'lucide-react';
+import { Heart, ShoppingBag, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Ruler, X, Zap, Plus, Minus } from 'lucide-react';
 
 const COLOR_HEX_FALLBACK = {
   black: '#111827',
@@ -79,6 +79,8 @@ export default function ProductDetails() {
   const [blinkPulse, setBlinkPulse] = useState(0);
   const [activeBlink, setActiveBlink] = useState('');
   const blinkTimerRef = useRef(null);
+  const [activeMobileSlide, setActiveMobileSlide] = useState(0);
+  const mobileTrackRef = useRef(null);
 
   // Accordion states
   const [openAccordion, setOpenAccordion] = useState('materials');
@@ -333,7 +335,7 @@ export default function ProductDetails() {
       <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
         <CustomerHeader />
 
-      <main style={{ maxWidth: '1600px', margin: '0 auto', padding: '2rem' }}>
+      <main className="vastra-pdp-main" style={{ maxWidth: '1600px', margin: '0 auto', padding: '2rem' }}>
         {/* Breadcrumb */}
         <div style={{ marginBottom: '2rem', fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#707070' }}>
           <Link to="/" style={{ color: 'inherit', textDecoration: 'none' }}>HOME</Link>
@@ -361,16 +363,121 @@ export default function ProductDetails() {
         </div>
 
         {/* 2-Column Editorial Layout */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1.2fr 0.8fr',
-            gap: '4rem',
-            alignItems: 'start',
-          }}
-        >
-          {/* Left Column: Stacked Editorial Image Gallery (Zara Style) */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div className="vastra-pdp-layout">
+          {/* Left Column: Mobile Swipeable Carousel + Desktop Stacked Editorial Gallery */}
+          <div>
+            {/* Mobile Swipe Carousel */}
+            <div className="vastra-pdp-mobile-carousel">
+              <div
+                ref={mobileTrackRef}
+                className="vastra-pdp-mobile-track"
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  if (el.clientWidth > 0) {
+                    const idx = Math.round(el.scrollLeft / el.clientWidth);
+                    setActiveMobileSlide(idx);
+                  }
+                }}
+              >
+                {allImages.map((imgUrl, idx) => (
+                  <div key={`mob-${idx}`} className="vastra-pdp-mobile-slide" style={{ position: 'relative' }}>
+                    <img
+                      src={imgUrl}
+                      alt={`${product.name} ${selectedColor || ''} view ${idx + 1}`.trim()}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {allImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous image"
+                    onClick={() => {
+                      const nextIdx = Math.max(0, activeMobileSlide - 1);
+                      mobileTrackRef.current?.scrollTo({
+                        left: nextIdx * (mobileTrackRef.current?.clientWidth || 0),
+                        behavior: 'smooth',
+                      });
+                    }}
+                    style={{
+                      position: 'absolute',
+                      left: '8px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '50%',
+                      background: 'rgba(255,255,255,0.88)',
+                      border: '1px solid rgba(0,0,0,0.12)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next image"
+                    onClick={() => {
+                      const nextIdx = Math.min(allImages.length - 1, activeMobileSlide + 1);
+                      mobileTrackRef.current?.scrollTo({
+                        left: nextIdx * (mobileTrackRef.current?.clientWidth || 0),
+                        behavior: 'smooth',
+                      });
+                    }}
+                    style={{
+                      position: 'absolute',
+                      right: '8px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '50%',
+                      background: 'rgba(255,255,255,0.88)',
+                      border: '1px solid rgba(0,0,0,0.12)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', marginTop: '0.65rem' }}>
+                    {allImages.map((_, idx) => (
+                      <button
+                        key={`dot-${idx}`}
+                        type="button"
+                        aria-label={`Slide ${idx + 1}`}
+                        onClick={() => {
+                          mobileTrackRef.current?.scrollTo({
+                            left: idx * (mobileTrackRef.current?.clientWidth || 0),
+                            behavior: 'smooth',
+                          });
+                        }}
+                        style={{
+                          width: idx === activeMobileSlide ? '18px' : '7px',
+                          height: '7px',
+                          borderRadius: '999px',
+                          backgroundColor: idx === activeMobileSlide ? '#111111' : '#D1D5DB',
+                          border: 'none',
+                          padding: 0,
+                          cursor: 'pointer',
+                        }}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Desktop Stacked Editorial Image Gallery (Zara Style) */}
+            <div className="vastra-pdp-desktop-gallery">
             {allImages.map((imgUrl, idx) => (
               <div
                 key={idx}
@@ -435,10 +542,11 @@ export default function ProductDetails() {
                 )}
               </div>
             ))}
+            </div>
           </div>
 
           {/* Right Column: Sticky Product Purchase Details */}
-          <div style={{ position: 'sticky', top: '100px', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <div className="vastra-pdp-sticky" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             <div>
               <span className="aura-product-brand" style={{ fontSize: '0.75rem', letterSpacing: '0.15em' }}>
                 {product.brand || 'VASTRA'}
@@ -638,19 +746,19 @@ export default function ProductDetails() {
                 <button
                   type="button"
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  style={{ background: 'none', border: 'none', padding: '6px 12px', cursor: 'pointer' }}
+                  style={{ background: 'none', border: 'none', minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
                 >
-                  <Minus size={13} />
+                  <Minus size={14} />
                 </button>
-                <span style={{ fontSize: '0.8rem', padding: '0 8px', minWidth: '28px', textAlign: 'center', fontWeight: 500 }}>
+                <span style={{ fontSize: '0.85rem', padding: '0 10px', minWidth: '30px', textAlign: 'center', fontWeight: 600 }}>
                   {quantity}
                 </span>
                 <button
                   type="button"
                   onClick={() => setQuantity(Math.min(effectiveStock || 99, quantity + 1))}
-                  style={{ background: 'none', border: 'none', padding: '6px 12px', cursor: 'pointer' }}
+                  style={{ background: 'none', border: 'none', minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
                 >
-                  <Plus size={13} />
+                  <Plus size={14} />
                 </button>
               </div>
             </div>

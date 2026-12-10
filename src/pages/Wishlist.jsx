@@ -123,9 +123,10 @@ export default function Wishlist() {
         ) : (
           /* Wishlist Items Grid */
           <div
+            className="vastra-catalog-grid"
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
               gap: '2.5rem 1.5rem',
             }}
           >

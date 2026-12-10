@@ -163,7 +163,7 @@ export default function OrderDetails() {
     <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
       <CustomerHeader />
 
-      <main style={{ maxWidth: '1200px', margin: '3rem auto 6rem auto', padding: '0 2rem' }}>
+      <main className="vastra-orders-main" style={{ maxWidth: '1200px', margin: '3rem auto 6rem auto', padding: '0 2rem' }}>
         {/* Breadcrumb & Title */}
         <div style={{ marginBottom: '2rem' }}>
           <Link to="/orders" style={{ fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#707070', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -227,7 +227,7 @@ export default function OrderDetails() {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 0.9fr', gap: '4rem', alignItems: 'start' }}>
+        <div className="vastra-order-detail-grid">
           {/* Left Column: Order Garments */}
           <div>
             <h3 style={{ fontSize: '0.85rem', letterSpacing: '0.12em', textTransform: 'uppercase', margin: '0 0 1.5rem 0' }}>
@@ -238,13 +238,7 @@ export default function OrderDetails() {
               {order.items?.map((item) => (
                 <div
                   key={item.id}
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '100px 1fr auto',
-                    gap: '1.5rem',
-                    padding: '1.5rem 0',
-                    borderBottom: '1px solid #E5E5E5',
-                  }}
+                  className="vastra-order-detail-item"
                 >
                   <LazyImage
                     src={item.productImageUrl || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=800&auto=format&fit=crop'}

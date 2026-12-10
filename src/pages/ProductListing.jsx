@@ -333,14 +333,15 @@ export default function ProductListing() {
           </div>
         ) : (
           <div
+            className="vastra-catalog-grid"
             style={{
               display: 'grid',
               gridTemplateColumns:
                 columnCount === 2
-                  ? 'repeat(2, 1fr)'
+                  ? 'repeat(2, minmax(0, 1fr))'
                   : columnCount === 3
-                  ? 'repeat(3, 1fr)'
-                  : 'repeat(auto-fill, minmax(260px, 1fr))',
+                  ? 'repeat(3, minmax(0, 1fr))'
+                  : 'repeat(auto-fill, minmax(240px, 1fr))',
               gap: '2.5rem 1.5rem',
             }}
           >

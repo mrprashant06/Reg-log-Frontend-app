@@ -3,10 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import CustomerHeader from '../components/CustomerHeader';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
-import {
-  IndianMobileInput,
-  PincodeLocationFields,
-} from '../components/common/AddressLocationInputs';
+import AddressFormSection from '../components/common/AddressFormSection';
 import {
   extractTenDigitIndianMobile,
   formatIndianMobileWithCode,
@@ -93,17 +90,22 @@ export default function Profile() {
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState(null);
   const [addressError, setAddressError] = useState('');
+  const [addressSaving, setAddressSaving] = useState(false);
   const [addressForm, setAddressForm] = useState({
     fullName: activeUser?.fullName || '',
     mobileNumber: extractTenDigitIndianMobile(activeUser?.phone || activeUser?.phoneNumber || ''),
     streetAddress: '',
     apartmentSuite: '',
+    buildingName: '',
+    landmark: '',
     city: '',
     state: '',
     postalCode: '',
     country: 'India',
     addressType: 'HOME',
     isDefault: false,
+    latitude: null,
+    longitude: null,
   });
 
   // Edit Personal Profile Modal
@@ -221,12 +223,16 @@ export default function Profile() {
       mobileNumber: extractTenDigitIndianMobile(activeUser?.phone || activeUser?.phoneNumber || ''),
       streetAddress: '',
       apartmentSuite: '',
+      buildingName: '',
+      landmark: '',
       city: '',
       state: '',
       postalCode: '',
       country: 'India',
       addressType: 'HOME',
       isDefault: addresses.length === 0,
+      latitude: null,
+      longitude: null,
     });
     setShowAddressModal(true);
   };
@@ -234,31 +240,46 @@ export default function Profile() {
   const handleEditAddress = (addr) => {
     setEditingAddressId(addr.id);
     setAddressError('');
+    const rawType = String(addr.addressType || 'HOME').toUpperCase();
     setAddressForm({
       fullName: addr.fullName || '',
       mobileNumber: extractTenDigitIndianMobile(addr.mobileNumber || ''),
       streetAddress: addr.streetAddress || '',
       apartmentSuite: addr.apartmentSuite || '',
+      buildingName: addr.buildingName || '',
+      landmark: addr.landmark || '',
       city: addr.city || '',
       state: addr.state || '',
       postalCode: sanitizePincode6(addr.postalCode || ''),
       country: addr.country || 'India',
-      addressType: addr.addressType || 'HOME',
-      isDefault: addr.isDefault || false,
+      addressType: rawType === 'OFFICE' ? 'WORK' : rawType,
+      isDefault: Boolean(addr.isDefault || addr.default),
+      latitude: addr.latitude ?? null,
+      longitude: addr.longitude ?? null,
     });
     setShowAddressModal(true);
   };
 
   const handleSaveAddress = async (e) => {
     e.preventDefault();
+    if (addressSaving) return;
     if (!e.nativeEvent?.submitter && document.activeElement?.id?.endsWith('-pincode')) {
       return;
     }
-    if (e.currentTarget?.reportValidity && !e.currentTarget.reportValidity()) {
+    if (!addressForm.fullName.trim()) {
+      setAddressError('Please enter recipient full name.');
       return;
     }
     if (!isValidIndianMobile10(addressForm.mobileNumber)) {
       setAddressError('Please enter a valid 10-digit Indian mobile number after +91.');
+      return;
+    }
+    if (!addressForm.apartmentSuite.trim()) {
+      setAddressError('Please enter your House / Flat / Door number.');
+      return;
+    }
+    if (!addressForm.streetAddress.trim() || !addressForm.city.trim() || !addressForm.state.trim()) {
+      setAddressError('Please complete street/area, city, and state.');
       return;
     }
     if (!isValidIndianPincode6(addressForm.postalCode)) {
@@ -266,29 +287,56 @@ export default function Profile() {
       return;
     }
 
+    const normalizedType = ['HOME', 'WORK', 'OTHER'].includes(String(addressForm.addressType || '').toUpperCase())
+      ? String(addressForm.addressType).toUpperCase()
+      : 'HOME';
+
     const payload = {
       ...addressForm,
       fullName: addressForm.fullName.trim(),
       mobileNumber: formatIndianMobileWithCode(addressForm.mobileNumber),
       streetAddress: addressForm.streetAddress.trim(),
-      apartmentSuite: addressForm.apartmentSuite ? addressForm.apartmentSuite.trim() : '',
+      apartmentSuite: addressForm.apartmentSuite.trim(),
+      buildingName: addressForm.buildingName ? addressForm.buildingName.trim() : '',
+      landmark: addressForm.landmark ? addressForm.landmark.trim() : '',
       city: addressForm.city.trim(),
       state: addressForm.state.trim(),
       postalCode: sanitizePincode6(addressForm.postalCode),
+      country: addressForm.country ? addressForm.country.trim() : 'India',
+      addressType: normalizedType,
+      latitude:
+        addressForm.latitude !== null && addressForm.latitude !== '' && !Number.isNaN(Number(addressForm.latitude))
+          ? Number(addressForm.latitude)
+          : null,
+      longitude:
+        addressForm.longitude !== null && addressForm.longitude !== '' && !Number.isNaN(Number(addressForm.longitude))
+          ? Number(addressForm.longitude)
+          : null,
     };
 
     try {
+      setAddressSaving(true);
       setAddressError('');
       if (editingAddressId) {
         const updated = await updateAddress(editingAddressId, payload, authToken);
-        setAddresses((prev) => prev.map((a) => (a.id === editingAddressId ? updated : a)));
+        setAddresses((prev) =>
+          prev.map((a) => {
+            if (a.id === editingAddressId) return updated;
+            return payload.isDefault ? { ...a, isDefault: false, default: false } : a;
+          })
+        );
       } else {
         const created = await addAddress(payload, authToken);
-        setAddresses((prev) => [...prev, created]);
+        setAddresses((prev) => {
+          const base = payload.isDefault ? prev.map((a) => ({ ...a, isDefault: false, default: false })) : prev;
+          return [...base, created];
+        });
       }
       setShowAddressModal(false);
     } catch (err) {
       setAddressError(err.message || 'Failed to save address');
+    } finally {
+      setAddressSaving(false);
     }
   };
 
@@ -346,9 +394,10 @@ export default function Profile() {
     <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
       <CustomerHeader />
 
-      <main style={{ maxWidth: '1350px', margin: '3rem auto 7rem auto', padding: '0 2rem' }}>
+      <main className="vastra-profile-main" style={{ maxWidth: '1350px', margin: '3rem auto 7rem auto', padding: '0 2rem' }}>
         {/* 1. Distinctive VASTRA Atelier Privilege Card */}
         <div
+          className="vastra-profile-card"
           style={{
             background: 'linear-gradient(135deg, #111111 0%, #1c1c1c 50%, #0a0a0a 100%)',
             color: '#FFFFFF',
@@ -706,7 +755,7 @@ export default function Profile() {
         {/* TAB 1: SARTORIAL SIZE PASSPORT (Unique Feature) */}
         {/* ============================================================ */}
         {activeTab === 'passport' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 0.9fr', gap: '4rem', alignItems: 'start' }}>
+          <div className="vastra-profile-passport-grid">
             <div>
               <div style={{ marginBottom: '2rem' }}>
                 <span className="aura-title-sub">PERSONAL MEASUREMENTS</span>
@@ -966,7 +1015,7 @@ export default function Profile() {
                 </button>
               </div>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '1.5rem' }}>
+              <div className="vastra-profile-addr-grid">
                 {addresses.map((addr) => (
                   <div
                     key={addr.id}
@@ -996,10 +1045,31 @@ export default function Profile() {
                         {addr.fullName}
                       </h4>
                       <p style={{ fontSize: '0.82rem', color: '#707070', lineHeight: 1.6, margin: 0 }}>
-                        {addr.streetAddress}{addr.apartmentSuite ? `, ${addr.apartmentSuite}` : ''}<br />
+                        {addr.apartmentSuite ? `${addr.apartmentSuite}, ` : ''}
+                        {addr.buildingName ? `${addr.buildingName}, ` : ''}
+                        {addr.streetAddress}
+                        {addr.landmark ? ` (Near ${addr.landmark})` : ''}<br />
                         {addr.city}, {addr.state} - {addr.postalCode}<br />
                         {addr.country || 'India'}
                       </p>
+                      {addr.latitude != null && addr.longitude != null && (
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            marginTop: '0.45rem',
+                            fontSize: '0.68rem',
+                            color: '#065F46',
+                            backgroundColor: '#ECFDF5',
+                            border: '1px solid #A7F3D0',
+                            padding: '2px 6px',
+                            borderRadius: '2px',
+                          }}
+                        >
+                          <MapPin size={11} /> GPS Pinned ({Number(addr.latitude).toFixed(4)}, {Number(addr.longitude).toFixed(4)})
+                        </span>
+                      )}
                       <span style={{ fontSize: '0.78rem', color: '#111111', display: 'block', marginTop: '0.75rem' }}>
                         Tel: {displayIndianMobile(addr.mobileNumber)}
                       </span>
@@ -1057,7 +1127,7 @@ export default function Profile() {
               Transactional alerts are kept strictly separate from promotional messages.
             </p>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '2rem' }}>
+            <div className="vastra-profile-notif-grid">
               <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E5E5E5', padding: '1rem 1.25rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.7rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#707070' }}>
                   <Mail size={13} /> REGISTERED EMAIL
@@ -1268,7 +1338,7 @@ export default function Profile() {
         {/* TAB 4: ATELIER CARE & CONCIERGE */}
         {/* ============================================================ */}
         {activeTab === 'concierge' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3rem', alignItems: 'start' }}>
+          <div className="vastra-profile-concierge-grid">
             <div style={{ backgroundColor: '#F7F7F7', border: '1px solid #E5E5E5', padding: '2.5rem' }}>
               <span className="aura-title-sub">BESPOKE SERVICES</span>
               <h2 style={{ fontSize: '1.4rem', fontWeight: 300, letterSpacing: '0.04em', textTransform: 'uppercase', margin: '0.25rem 0 1rem 0' }}>
@@ -1327,6 +1397,9 @@ export default function Profile() {
       {/* Address Edit/Add Modal */}
       {showAddressModal && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingAddressId ? 'Edit Delivery Destination' : 'New Delivery Destination'}
           style={{
             position: 'fixed',
             inset: 0,
@@ -1340,103 +1413,45 @@ export default function Profile() {
           onClick={() => setShowAddressModal(false)}
         >
           <div
+            className="vastra-address-modal"
             style={{
               backgroundColor: '#FFFFFF',
-              maxWidth: '520px',
+              maxWidth: '640px',
               width: '100%',
-              padding: '2.5rem',
+              maxHeight: '92dvh',
+              overflowY: 'auto',
+              padding: '2rem',
+              borderRadius: '4px',
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
               <h3 style={{ fontSize: '1rem', letterSpacing: '0.08em', textTransform: 'uppercase', margin: 0 }}>
                 {editingAddressId ? 'EDIT DESTINATION' : 'NEW DELIVERY DESTINATION'}
               </h3>
-              <button onClick={() => setShowAddressModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}>
+              <button
+                type="button"
+                onClick={() => setShowAddressModal(false)}
+                aria-label="Close address dialog"
+                className="vastra-touch-btn"
+                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '8px', minWidth: '40px', minHeight: '40px' }}
+              >
                 <X size={20} />
               </button>
             </div>
 
-            {addressError && (
-              <div
-                style={{
-                  padding: '0.75rem 0.9rem',
-                  marginBottom: '1rem',
-                  backgroundColor: '#FEF2F2',
-                  border: '1px solid #FECACA',
-                  color: '#DC2626',
-                  fontSize: '0.78rem',
-                }}
-              >
-                {addressError}
-              </div>
-            )}
-
-            <form noValidate onSubmit={handleSaveAddress} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <input
-                type="text"
-                required
-                placeholder="RECIPIENT FULL NAME"
-                value={addressForm.fullName}
-                onChange={(e) => setAddressForm({ ...addressForm, fullName: e.target.value })}
-                style={{ padding: '0.75rem', fontSize: '0.8rem', border: '1px solid #E5E5E5', outline: 'none' }}
-              />
-              <IndianMobileInput
-                id="profile-address-mobile"
-                value={addressForm.mobileNumber}
-                onChange={(val) => setAddressForm({ ...addressForm, mobileNumber: val })}
-                showLabel={false}
-              />
-              <input
-                type="text"
-                required
-                placeholder="STREET ADDRESS & HOUSE NUMBER"
-                value={addressForm.streetAddress}
-                onChange={(e) => setAddressForm({ ...addressForm, streetAddress: e.target.value })}
-                style={{ padding: '0.75rem', fontSize: '0.8rem', border: '1px solid #E5E5E5', outline: 'none' }}
-              />
-              <input
-                type="text"
-                placeholder="APARTMENT, SUITE, LANDMARK (OPTIONAL)"
-                value={addressForm.apartmentSuite}
-                onChange={(e) => setAddressForm({ ...addressForm, apartmentSuite: e.target.value })}
-                style={{ padding: '0.75rem', fontSize: '0.8rem', border: '1px solid #E5E5E5', outline: 'none' }}
-              />
-              <PincodeLocationFields
-                postalCode={addressForm.postalCode}
-                city={addressForm.city}
-                state={addressForm.state}
-                authToken={authToken}
-                showLabels={false}
-                idPrefix="profile-address"
-                onChangeFields={(fields) => setAddressForm((prev) => ({ ...prev, ...fields }))}
-              />
-              <select
-                value={addressForm.addressType}
-                onChange={(e) => setAddressForm({ ...addressForm, addressType: e.target.value })}
-                style={{ padding: '0.75rem', fontSize: '0.8rem', border: '1px solid #E5E5E5', outline: 'none', backgroundColor: '#FFFFFF' }}
-              >
-                <option value="HOME">HOME</option>
-                <option value="WORK">WORK / OFFICE</option>
-                <option value="OTHER">OTHER</option>
-              </select>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '0.5rem' }}>
-                <input
-                  type="checkbox"
-                  id="defaultAddressCheckbox"
-                  checked={addressForm.isDefault}
-                  onChange={(e) => setAddressForm({ ...addressForm, isDefault: e.target.checked })}
-                />
-                <label htmlFor="defaultAddressCheckbox" style={{ fontSize: '0.75rem', color: '#707070', cursor: 'pointer' }}>
-                  Set as default shipping destination
-                </label>
-              </div>
-
-              <button type="submit" className="aura-btn aura-btn-primary aura-btn-full" style={{ marginTop: '1rem', padding: '0.9rem' }}>
-                SAVE DESTINATION
-              </button>
-            </form>
+            <AddressFormSection
+              idPrefix="profile-addr"
+              form={addressForm}
+              onUpdateFields={(patch) => setAddressForm((prev) => ({ ...prev, ...patch }))}
+              onSubmit={handleSaveAddress}
+              onCancel={() => setShowAddressModal(false)}
+              submitting={addressSaving}
+              errorMsg={addressError}
+              submitLabel="SAVE DESTINATION"
+              cancelLabel="CANCEL"
+              authToken={authToken}
+            />
           </div>
         </div>
       )}

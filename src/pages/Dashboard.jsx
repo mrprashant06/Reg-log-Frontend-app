@@ -131,8 +131,8 @@ export default function Dashboard() {
         </section>
 
         {/* 3. "THE NEW EDIT" — Featured New Collection Grid */}
-        <section style={{ maxWidth: '1600px', margin: '6rem auto', padding: '0 2rem' }}>
-          <ScrollReveal animation="fade-in" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: '2.5rem' }}>
+        <section style={{ maxWidth: '1600px', margin: '4rem auto', padding: '0 1.25rem' }}>
+          <ScrollReveal animation="fade-in" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '2rem' }}>
             <div>
               <span className="aura-title-sub">JUST ARRIVED</span>
               <h2 className="aura-title-section" style={{ margin: '0.25rem 0 0 0' }}>THE NEW EDIT</h2>
@@ -145,13 +145,7 @@ export default function Dashboard() {
           {loading ? (
             <ProductGridSkeleton count={8} columns={4} />
           ) : (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-                gap: '2rem 1.5rem',
-              }}
-            >
+            <div className="vastra-product-grid-responsive">
               {featuredProducts.slice(0, 8).map((product, idx) => (
                 <ScrollReveal key={product.id} animation="fade-up" staggerIndex={idx % 4}>
                   <ProductCard product={product} />

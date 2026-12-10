@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Search, Heart, ShoppingBag, User, X, Menu, Shield } from 'lucide-react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Search, Heart, ShoppingBag, User, X, Menu, Shield, ChevronRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -12,6 +12,7 @@ export default function CustomerHeader() {
   const { totalItems } = useCart();
   const { wishlistCount } = useWishlist();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const activeUser = user || currentUser;
 
@@ -20,6 +21,25 @@ export default function CustomerHeader() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // Close drawers automatically on route change or Escape key
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+    setActiveTab(null);
+    setIsUserMenuOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+        setIsSearchOpen(false);
+        setIsUserMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, []);
 
   // Micro-interaction badge animations
   const [cartBadgePop, setCartBadgePop] = useState(false);
@@ -71,12 +91,13 @@ export default function CustomerHeader() {
         <div className="aura-header-container">
           {/* Mobile Menu Button */}
           <button
-            className="aura-header-icon-btn d-md-none"
+            type="button"
+            className="aura-header-icon-btn vastra-mobile-menu-btn"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            style={{ display: 'none' }}
-            aria-label="Toggle Navigation"
+            aria-label={isMobileMenuOpen ? 'Close Navigation' : 'Open Navigation'}
+            aria-expanded={isMobileMenuOpen}
           >
-            <Menu size={20} />
+            {isMobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
 
           {/* Left Navigation: Fashion Categories */}
@@ -112,7 +133,7 @@ export default function CustomerHeader() {
           </nav>
 
           {/* Center: Brand Logo */}
-          <Link to="/" className="aura-brand-logo" onMouseEnter={() => setActiveTab(null)} style={{ letterSpacing: '0.24em', fontWeight: 600 }}>
+          <Link to="/" className="aura-brand-logo" onMouseEnter={() => setActiveTab(null)} style={{ fontWeight: 600 }}>
             VASTRA
           </Link>
 
@@ -285,6 +306,148 @@ export default function CustomerHeader() {
         {/* MegaMenu Drawer */}
         <MegaMenu activeTab={activeTab} onClose={() => setActiveTab(null)} />
       </header>
+
+      {/* Mobile Slide-In Navigation Drawer */}
+      {isMobileMenuOpen && (
+        <div
+          className="vastra-mobile-drawer-backdrop"
+          onClick={() => setIsMobileMenuOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation menu"
+        >
+          <nav
+            className="vastra-mobile-drawer"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="vastra-mobile-drawer-header">
+              <span style={{ fontSize: '1.05rem', letterSpacing: '0.24em', fontWeight: 700 }}>
+                VASTRA
+              </span>
+              <button
+                type="button"
+                className="aura-header-icon-btn"
+                onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Close mobile menu"
+                style={{ minWidth: '44px', minHeight: '44px' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="vastra-mobile-nav-list">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  setIsSearchOpen(true);
+                }}
+                className="vastra-mobile-nav-link"
+                style={{ background: 'none', borderTop: 'none', borderLeft: 'none', borderRight: 'none', width: '100%', cursor: 'pointer', textAlign: 'left' }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                  <Search size={16} /> Search Catalog
+                </span>
+                <ChevronRight size={16} />
+              </button>
+
+              <Link to="/" className="vastra-mobile-nav-link">
+                <span>Home</span>
+                <ChevronRight size={16} />
+              </Link>
+              <Link to="/women" className="vastra-mobile-nav-link">
+                <span>Women</span>
+                <ChevronRight size={16} />
+              </Link>
+              <Link to="/men" className="vastra-mobile-nav-link">
+                <span>Men</span>
+                <ChevronRight size={16} />
+              </Link>
+              <Link to="/products?sort=newest" className="vastra-mobile-nav-link">
+                <span>New Arrivals</span>
+                <ChevronRight size={16} />
+              </Link>
+              <Link to="/categories" className="vastra-mobile-nav-link">
+                <span>All Categories</span>
+                <ChevronRight size={16} />
+              </Link>
+              <Link to="/products?onSale=true" className="vastra-mobile-nav-link sale">
+                <span>Sale &amp; Special Prices</span>
+                <ChevronRight size={16} />
+              </Link>
+
+              {isAuthenticated && (
+                <>
+                  <Link to="/orders" className="vastra-mobile-nav-link">
+                    <span>My Orders &amp; Tracking</span>
+                    <ChevronRight size={16} />
+                  </Link>
+                  <Link to="/profile" className="vastra-mobile-nav-link">
+                    <span>My Account &amp; Addresses</span>
+                    <ChevronRight size={16} />
+                  </Link>
+                  <Link to="/wishlist" className="vastra-mobile-nav-link">
+                    <span>Saved Wishlist ({wishlistCount})</span>
+                    <ChevronRight size={16} />
+                  </Link>
+                </>
+              )}
+
+              <Link to="/cart" className="vastra-mobile-nav-link">
+                <span>Shopping Bag ({totalItems})</span>
+                <ChevronRight size={16} />
+              </Link>
+
+              {isAdmin && (
+                <Link to="/admin" className="vastra-mobile-nav-link" style={{ fontWeight: 700 }}>
+                  <span>Admin Portal</span>
+                  <Shield size={16} />
+                </Link>
+              )}
+            </div>
+
+            <div className="vastra-mobile-drawer-footer">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ fontSize: '0.72rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--aura-text-muted)' }}>
+                  Appearance
+                </span>
+                <ThemeToggle />
+              </div>
+
+              {isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    logout();
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="aura-btn aura-btn-secondary aura-btn-full"
+                  style={{ minHeight: '44px', color: 'var(--aura-sale)', borderColor: 'var(--aura-border)' }}
+                >
+                  LOG OUT ({activeUser?.fullName?.split(' ')[0] || 'Member'})
+                </button>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+                  <Link
+                    to="/login"
+                    className="aura-btn aura-btn-primary"
+                    style={{ minHeight: '44px', fontSize: '0.74rem' }}
+                  >
+                    LOG IN
+                  </Link>
+                  <Link
+                    to="/signup"
+                    className="aura-btn aura-btn-secondary"
+                    style={{ minHeight: '44px', fontSize: '0.74rem' }}
+                  >
+                    REGISTER
+                  </Link>
+                </div>
+              )}
+            </div>
+          </nav>
+        </div>
+      )}
 
       {/* Zara Minimalist Full-Screen Search Overlay */}
       {isSearchOpen && (

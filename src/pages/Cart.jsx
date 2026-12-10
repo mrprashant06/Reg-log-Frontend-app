@@ -168,11 +168,11 @@ export default function Cart() {
       <div style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', color: '#111111' }}>
         <CustomerHeader />
 
-      <main style={{ maxWidth: '1400px', margin: '3rem auto 6rem auto', padding: '0 2rem' }}>
+      <main className="vastra-cart-main" style={{ maxWidth: '1400px', margin: '3rem auto 6rem auto', padding: '0 2rem' }}>
         {/* Header */}
         <div style={{ borderBottom: '1px solid #E5E5E5', paddingBottom: '1.5rem', marginBottom: '2.5rem' }}>
           <span className="aura-title-sub">SHOPPING BAG</span>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginTop: '0.25rem' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginTop: '0.25rem' }}>
             <h1 className="aura-title-section" style={{ margin: 0 }}>
               YOUR BAG ({cart?.totalItems || 0})
             </h1>
@@ -219,14 +219,7 @@ export default function Cart() {
           </div>
         ) : (
           /* Bag Layout: 2 Columns (Items List + Flipkart-Style Price Details) */
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1.4fr 0.9fr',
-              gap: '4rem',
-              alignItems: 'start',
-            }}
-          >
+          <div className="vastra-cart-grid">
             {/* Left: Bag Items List */}
             <div>
               {/* Free Delivery Threshold Bar */}
@@ -267,13 +260,7 @@ export default function Cart() {
                   return (
                     <div
                       key={item.id}
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: '120px 1fr auto',
-                        gap: '1.5rem',
-                        padding: '1.5rem 0',
-                        borderBottom: '1px solid #E5E5E5',
-                      }}
+                      className="vastra-cart-item-row"
                     >
                       {/* Item Image */}
                       <div style={{ aspectRatio: '2 / 3', backgroundColor: '#F7F7F7', overflow: 'hidden' }}>
@@ -362,20 +349,25 @@ export default function Cart() {
                               style={{
                                 background: 'none',
                                 border: 'none',
-                                padding: '6px 12px',
+                                minWidth: '40px',
+                                minHeight: '40px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: '6px 10px',
                                 cursor: 'pointer',
                                 color: '#111111',
                               }}
                               title={item.quantity <= 1 ? 'Remove item' : 'Decrease quantity'}
                             >
-                              <Minus size={13} />
+                              <Minus size={14} />
                             </button>
                             <span
                               style={{
                                 fontSize: '0.85rem',
                                 fontWeight: 700,
                                 padding: '0 8px',
-                                minWidth: '28px',
+                                minWidth: '30px',
                                 textAlign: 'center',
                                 borderLeft: '1px solid #F0F0F0',
                                 borderRight: '1px solid #F0F0F0',
@@ -390,14 +382,19 @@ export default function Cart() {
                               style={{
                                 background: 'none',
                                 border: 'none',
-                                padding: '6px 12px',
+                                minWidth: '40px',
+                                minHeight: '40px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: '6px 10px',
                                 cursor: isMaxReached ? 'not-allowed' : 'pointer',
                                 opacity: isMaxReached ? 0.3 : 1,
                                 color: '#111111',
                               }}
                               title={isMaxReached ? `Max available stock reached (${maxStock})` : 'Increase quantity'}
                             >
-                              <Plus size={13} />
+                              <Plus size={14} />
                             </button>
                           </div>
 
@@ -448,7 +445,7 @@ export default function Cart() {
                       </div>
 
                       {/* Item Subtotal */}
-                      <div style={{ textAlign: 'right' }}>
+                      <div className="vastra-cart-item-price-col" style={{ textAlign: 'right' }}>
                         <span style={{ fontSize: '1.05rem', fontWeight: 700, color: '#111111', display: 'block' }}>
                           {formatPrice(item.subtotal || ((item.sellingPrice || item.price || item.unitPrice || 0) * item.quantity))}
                         </span>
@@ -466,12 +463,11 @@ export default function Cart() {
 
             {/* Right: Flipkart-Style Price Details Card */}
             <div
+              className="vastra-checkout-summary-card"
               style={{
                 backgroundColor: '#FFFFFF',
                 border: '1px solid #E5E5E5',
-                padding: '2rem',
-                position: 'sticky',
-                top: '100px',
+                padding: '1.5rem',
                 boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
               }}
             >

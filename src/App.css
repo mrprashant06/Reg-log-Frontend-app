@@ -747,12 +747,18 @@
 /* Responsive adjustments */
 @media (max-width: 480px) {
   .glass-card {
-    padding: 2rem 1.5rem;
-    border-radius: 22px;
+    padding: 1.5rem 1rem;
+    border-radius: 16px;
+  }
+  .otp-boxes-grid {
+    gap: 0.35rem;
   }
   .otp-box {
-    width: 42px;
-    height: 50px;
-    font-size: 1.25rem;
+    width: clamp(36px, 12vw, 44px);
+    height: clamp(44px, 13vw, 52px);
+    font-size: 1.15rem;
+  }
+  .requirements-grid {
+    grid-template-columns: 1fr;
   }
 }

@@ -433,16 +433,60 @@ html[data-theme='dark'] .aura-header {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .aura-nav-left {
     display: none;
   }
-  .aura-header-container {
-    padding: 0 1rem;
+  .vastra-mobile-menu-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0.35rem;
+    flex-shrink: 0;
   }
+  .aura-header-container {
+    padding: 0 0.65rem;
+    gap: 0.35rem;
+  }
+  .aura-brand-logo {
+    font-size: 1.35rem;
+    letter-spacing: 0.14em !important;
+    white-space: nowrap;
+  }
+  .aura-nav-right {
+    gap: 0.2rem;
+    flex-shrink: 0;
+  }
+  .aura-header-icon-btn {
+    padding: 0.4rem;
+    min-width: 36px;
+    min-height: 36px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .aura-header-container {
+    padding: 0 0.5rem;
+  }
+  .aura-brand-logo {
+    font-size: 1.12rem;
+    letter-spacing: 0.1em !important;
+  }
+  .aura-nav-right {
+    gap: 0.05rem;
+  }
+}
+
+@media (max-width: 768px) {
   .aura-hero {
-    min-height: 65vh;
+    min-height: 62vh;
     padding: 2rem 1rem;
+  }
+  .aura-hero-title {
+    font-size: clamp(2rem, 9vw, 3.25rem) !important;
   }
   .aura-footer-grid {
     grid-template-columns: 1fr;
@@ -452,5 +496,385 @@ html[data-theme='dark'] .aura-header {
     flex-direction: column;
     gap: 1rem;
     text-align: center;
+  }
+}
+
+/* =========================================================================
+   GLOBAL MOBILE & RESPONSIVE LAYOUT SYSTEM (MODULE 1-3)
+   ========================================================================= */
+
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.vastra-mobile-menu-btn {
+  display: none;
+}
+
+.vastra-mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+  display: flex;
+  justify-content: flex-start;
+}
+
+.vastra-mobile-drawer {
+  width: min(86vw, 360px);
+  height: 100dvh;
+  background-color: var(--aura-bg, #FFFFFF);
+  color: var(--aura-text, #111111);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  box-shadow: 4px 0 32px rgba(0, 0, 0, 0.25);
+}
+
+.vastra-mobile-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--aura-border, #E5E5E5);
+}
+
+.vastra-mobile-nav-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 1.25rem;
+  gap: 0.25rem;
+}
+
+.vastra-mobile-nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 0.65rem 0.25rem;
+  color: var(--aura-text, #111111);
+  text-decoration: none;
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--aura-border, #F0F0F0);
+}
+
+.vastra-mobile-nav-link.sale {
+  color: var(--aura-sale, #C62828);
+  font-weight: 600;
+}
+
+.vastra-mobile-drawer-footer {
+  margin-top: auto;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--aura-border, #E5E5E5);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+/* Form Grids & Touch Address Pills */
+.vastra-form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.vastra-addr-type-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.vastra-addr-type-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 48px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #D1D5DB;
+  background-color: #FFFFFF;
+  color: #111111;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.vastra-addr-type-pill.selected {
+  border-color: #111111;
+  background-color: #111111;
+  color: #FFFFFF;
+}
+
+/* Checkout Grids */
+.vastra-checkout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.vastra-checkout-summary-card {
+  position: sticky;
+  top: 90px;
+}
+
+.vastra-checkout-item-row {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) auto;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+/* Cart Grids */
+.vastra-cart-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.9fr);
+  gap: 4rem;
+  align-items: start;
+}
+
+.vastra-cart-item-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+  gap: 1.5rem;
+  padding: 1.5rem 0;
+  border-bottom: 1px solid #E5E5E5;
+}
+
+/* Profile Grids */
+.vastra-profile-passport-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.9fr);
+  gap: 4rem;
+  align-items: start;
+}
+
+.vastra-profile-addr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.vastra-profile-notif-grid,
+.vastra-profile-concierge-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+/* Product Listing & Collection Grids */
+.vastra-catalog-body {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 2rem;
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+}
+
+.vastra-filter-sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  border-right: 1px solid #EEEEEE;
+  padding-right: 1.5rem;
+}
+
+.vastra-catalog-toolbar {
+  max-width: 1440px;
+  margin: 1.5rem auto 1rem;
+  padding: 0 2rem 1rem;
+  border-bottom: 1px solid #F0F0F0;
+}
+
+.vastra-product-grid-responsive {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2.5rem 1.5rem;
+}
+
+/* Order Details */
+.vastra-order-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.9fr);
+  gap: 4rem;
+  align-items: start;
+}
+
+.vastra-order-detail-item {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) auto;
+  gap: 1.5rem;
+  padding: 1.5rem 0;
+  border-bottom: 1px solid #E5E5E5;
+}
+
+/* Product Detail Page */
+.vastra-pdp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: 4rem;
+  align-items: start;
+}
+
+.vastra-pdp-sticky {
+  position: sticky;
+  top: 100px;
+}
+
+.vastra-pdp-mobile-carousel {
+  display: none;
+}
+
+.vastra-pdp-desktop-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (max-width: 1024px) {
+  .vastra-cart-grid,
+  .vastra-profile-passport-grid,
+  .vastra-order-detail-grid {
+    gap: 2.25rem;
+  }
+  .vastra-pdp-layout {
+    gap: 2.5rem;
+  }
+}
+
+@media (max-width: 960px) {
+  .vastra-checkout-grid,
+  .vastra-cart-grid,
+  .vastra-profile-passport-grid,
+  .vastra-profile-notif-grid,
+  .vastra-profile-concierge-grid,
+  .vastra-order-detail-grid,
+  .vastra-pdp-layout {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+  .vastra-checkout-summary-card,
+  .vastra-pdp-sticky {
+    position: static;
+  }
+  .vastra-catalog-body {
+    flex-direction: column;
+    padding: 0 1rem;
+  }
+  .vastra-catalog-toolbar {
+    padding: 0 1rem 0.9rem;
+  }
+  .vastra-filter-sidebar {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid #E5E5E5;
+    padding-right: 0;
+    padding-bottom: 1.25rem;
+    margin-bottom: 1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .vastra-product-grid-responsive,
+  .vastra-catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 1.25rem 0.75rem !important;
+  }
+  .vastra-pdp-desktop-gallery {
+    display: none;
+  }
+  .vastra-pdp-mobile-carousel {
+    display: block;
+    position: relative;
+    width: 100%;
+  }
+  .vastra-pdp-mobile-track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 0;
+  }
+  .vastra-pdp-mobile-track::-webkit-scrollbar {
+    display: none;
+  }
+  .vastra-pdp-mobile-slide {
+    flex: 0 0 100%;
+    width: 100%;
+    scroll-snap-align: start;
+    aspect-ratio: 3 / 4;
+    background-color: #F7F7F7;
+    overflow: hidden;
+  }
+  .vastra-form-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+  .vastra-checkout-main,
+  .vastra-cart-main,
+  .vastra-profile-main,
+  .vastra-pdp-main,
+  .vastra-listing-main,
+  .vastra-orders-main {
+    padding-left: 0.9rem !important;
+    padding-right: 0.9rem !important;
+    margin-top: 1.25rem !important;
+    margin-bottom: 4.5rem !important;
+  }
+  .vastra-profile-card {
+    padding: 1.4rem !important;
+    margin-bottom: 1.75rem !important;
+  }
+  .vastra-profile-addr-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .vastra-cart-item-row {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+  .vastra-cart-item-price-col {
+    grid-column: 2;
+    text-align: left !important;
+    margin-top: 0.35rem;
+  }
+  .vastra-order-detail-item {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .vastra-addr-type-group {
+    grid-template-columns: 1fr;
+  }
+  .vastra-checkout-address-form {
+    padding: 1rem !important;
+  }
+  .vastra-checkout-item-row {
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .vastra-address-modal {
+    padding: 1.15rem !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
