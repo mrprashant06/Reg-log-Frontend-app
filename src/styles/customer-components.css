@@ -184,8 +184,9 @@
 
 .aura-product-prices {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px 6px;
   margin-top: 2px;
 }
 
@@ -1241,6 +1242,23 @@ html[data-theme='dark'] .aura-quick-add-drawer {
 }
 
 @media (max-width: 640px) {
+  .aura-product-badges {
+    bottom: 8px;
+    left: 8px;
+  }
+  .aura-product-badge {
+    padding: 3px 6px;
+    font-size: 0.58rem;
+  }
+  .aura-product-price-current {
+    font-size: 0.8rem;
+  }
+  .aura-product-price-original {
+    font-size: 0.72rem;
+  }
+  .aura-product-price-discount {
+    font-size: 0.65rem;
+  }
   .vastra-ai-root {
     bottom: max(14px, env(safe-area-inset-bottom));
     right: 14px;

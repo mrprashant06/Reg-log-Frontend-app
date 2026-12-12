@@ -5,56 +5,64 @@
    ========================================================================== */
 
 :root {
-  /* Customer Palette */
+  /* Customer Luxury Monochrome Palette */
+  --vastra-black: #111111;
+  --vastra-obsidian: #080808;
+  --vastra-charcoal: #222222;
+  --vastra-ivory: #F5F2ED;
+  --vastra-white: #FFFFFF;
+  --vastra-grey: #8A8A8A;
+  --vastra-champagne: #B8A58A;
+
   --aura-bg: #FFFFFF;
-  --aura-bg-subtle: #F7F7F7;
-  --aura-bg-hover: #EFEFEF;
+  --aura-bg-subtle: #F5F2ED;
+  --aura-bg-hover: #EBE6DE;
   --aura-text: #111111;
-  --aura-text-muted: #707070;
-  --aura-text-light: #999999;
-  --aura-border: #E5E5E5;
+  --aura-text-muted: #8A8A8A;
+  --aura-text-light: #A3A3A3;
+  --aura-border: #E5E1DA;
   --aura-border-dark: #111111;
-  
+
   /* Primary Action */
   --aura-btn-bg: #111111;
   --aura-btn-text: #FFFFFF;
-  --aura-btn-hover: #333333;
+  --aura-btn-hover: #222222;
   --aura-btn-outline-border: #111111;
-  
-  /* Feedback & Accents */
-  --aura-sale: #C62828;
+
+  /* Feedback & Accents (Refined muted crimson & champagne gold) */
+  --aura-sale: #9E2A2B;
   --aura-success: #287D46;
   --aura-warning: #B45309;
-  
+
   /* Typography */
-  --aura-font-primary: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Arial', sans-serif;
-  --aura-font-editorial: 'Inter', 'Helvetica Neue', 'Arial', sans-serif;
-  
+  --aura-font-primary: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  --aura-font-editorial: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+
   /* Layout & Spacing */
-  --aura-header-height: 72px;
-  --aura-container-max: 1600px;
-  --aura-transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  --aura-transition-image: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+  --aura-header-height: 76px;
+  --aura-container-max: 1520px;
+  --aura-transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  --aura-transition-image: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s ease;
 }
 
 html[data-theme='dark'] {
-  --aura-bg: #0D0F14;
-  --aura-bg-subtle: #161922;
-  --aura-bg-hover: #212531;
-  --aura-text: #F4F4F5;
-  --aura-text-muted: #A1A1AA;
+  --aura-bg: #080808;
+  --aura-bg-subtle: #111111;
+  --aura-bg-hover: #1C1C1C;
+  --aura-text: #F5F2ED;
+  --aura-text-muted: #9A958E;
   --aura-text-light: #71717A;
-  --aura-border: #27272A;
-  --aura-border-dark: #F4F4F5;
+  --aura-border: #222222;
+  --aura-border-dark: #B8A58A;
 
-  --aura-btn-bg: #F4F4F5;
-  --aura-btn-text: #0D0F14;
-  --aura-btn-hover: #D4D4D8;
-  --aura-btn-outline-border: #F4F4F5;
+  --aura-btn-bg: #F5F2ED;
+  --aura-btn-text: #080808;
+  --aura-btn-hover: #B8A58A;
+  --aura-btn-outline-border: #F5F2ED;
 
-  --aura-sale: #F87171;
+  --aura-sale: #D9776C;
   --aura-success: #34D399;
-  --aura-warning: #FBBF24;
+  --aura-warning: #B8A58A;
 }
 
 /* Base Customer Scoping */
@@ -73,7 +81,7 @@ body {
 html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell):not(.vastra-ai-root),
 html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell):not(.vastra-ai-root) > div[style*="background-color: rgb(255, 255, 255)"],
 html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell):not(.vastra-ai-root) main,
-html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell):not(.vastra-ai-root) section:not(.aura-hero) {
+html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell):not(.vastra-ai-root) section:not(.aura-hero):not(.vastra-dark-band):not(.vastra-editorial-banner) {
   background-color: var(--aura-bg) !important;
   color: var(--aura-text) !important;
 }
@@ -113,26 +121,31 @@ html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell) [style*
 
 /* Typography Utility Classes */
 .aura-title-hero {
-  font-size: clamp(2.5rem, 6vw, 5.5rem);
-  font-weight: 300;
-  letter-spacing: -0.03em;
-  line-height: 0.95;
+  font-family: var(--aura-font-editorial);
+  font-size: clamp(2.8rem, 6.2vw, 5.6rem);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 0.96;
   text-transform: uppercase;
 }
 
 .aura-title-section {
-  font-size: clamp(1.4rem, 2.5vw, 2.2rem);
-  font-weight: 400;
-  letter-spacing: 0.05em;
+  font-family: var(--aura-font-editorial);
+  font-size: clamp(1.75rem, 3vw, 2.55rem);
+  font-weight: 500;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  margin: 0 0 1.5rem 0;
+  margin: 0 0 1.25rem 0;
+  line-height: 1.1;
 }
 
 .aura-title-sub {
-  font-size: 0.85rem;
-  letter-spacing: 0.15em;
+  font-family: var(--aura-font-primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--aura-text-muted);
+  color: var(--vastra-champagne, #B8A58A);
 }
 
 .aura-link-editorial {
@@ -208,8 +221,32 @@ html[data-theme='dark'] #root > div:not(.admin-layout):not(.admin-shell) [style*
 }
 
 .aura-btn-white:hover:not(:disabled) {
-  background-color: #F0F0F0;
-  border-color: #F0F0F0;
+  background-color: var(--vastra-ivory, #F5F2ED);
+  border-color: var(--vastra-ivory, #F5F2ED);
+}
+
+.vastra-btn-hero-primary {
+  background-color: #FFFFFF;
+  color: #080808;
+  border: 1px solid #FFFFFF;
+}
+
+.vastra-btn-hero-primary:hover:not(:disabled) {
+  background-color: var(--vastra-ivory, #F5F2ED);
+  border-color: var(--vastra-champagne, #B8A58A);
+}
+
+.vastra-btn-hero-outline {
+  background-color: rgba(8, 8, 8, 0.42);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.vastra-btn-hero-outline:hover:not(:disabled) {
+  background-color: #FFFFFF;
+  color: #080808;
+  border-color: #FFFFFF;
 }
 
 .aura-btn-sale {

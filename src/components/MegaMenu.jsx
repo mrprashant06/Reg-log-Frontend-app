@@ -52,7 +52,7 @@ const MEGA_MENUS = {
       }
     ],
     spotlight: {
-      image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=800&auto=format&fit=crop',
+      image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=800&auto=format&fit=crop',
       title: 'FEMME COLLECTION 2026',
       subtitle: 'EXPLORE ALL 20 CATEGORIES',
       link: '/women'

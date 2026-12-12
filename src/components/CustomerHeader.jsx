@@ -6,6 +6,7 @@ import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import MegaMenu from './MegaMenu';
 import ThemeToggle from './ThemeToggle';
+import VastraLogo from './common/VastraLogo';
 
 export default function CustomerHeader() {
   const { user, currentUser, isAuthenticated, logout, isAdmin } = useAuth();
@@ -132,9 +133,9 @@ export default function CustomerHeader() {
             </span>
           </nav>
 
-          {/* Center: Brand Logo */}
-          <Link to="/" className="aura-brand-logo" onMouseEnter={() => setActiveTab(null)} style={{ fontWeight: 600 }}>
-            VASTRA
+          {/* Center: Brand Wordmark */}
+          <Link to="/" className="aura-brand-logo" onMouseEnter={() => setActiveTab(null)} aria-label="VASTRA Atelier Home">
+            <VastraLogo variant="header" />
           </Link>
 
           {/* Right Navigation: Actions */}
@@ -321,9 +322,7 @@ export default function CustomerHeader() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="vastra-mobile-drawer-header">
-              <span style={{ fontSize: '1.05rem', letterSpacing: '0.24em', fontWeight: 700 }}>
-                VASTRA
-              </span>
+              <VastraLogo variant="compact" align="left" />
               <button
                 type="button"
                 className="aura-header-icon-btn"
