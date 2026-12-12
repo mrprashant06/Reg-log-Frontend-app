@@ -572,7 +572,13 @@ export async function processCodPayment(orderId, token) {
 export async function getOrders(params = {}, token) {
   const query = new URLSearchParams();
   Object.entries(params).forEach(([key, val]) => {
-    if (val !== undefined && val !== null && val !== '') {
+    if (Array.isArray(val)) {
+      val.forEach((v) => {
+        if (v !== undefined && v !== null && v !== '') {
+          query.append(key, v);
+        }
+      });
+    } else if (val !== undefined && val !== null && val !== '') {
       query.append(key, val);
     }
   });
@@ -622,6 +628,38 @@ export async function returnOrder(orderId, reason = 'Return requested', token) {
     throw new Error(data.message || 'Failed to submit return request');
   }
   return data.data;
+}
+
+export async function exchangeOrder(orderId, reason = 'Exchange requested', token) {
+  const response = await fetch(`${API_BASE}/orders/${orderId}/exchange`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ reason: reason || 'Exchange requested' }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to submit exchange request');
+  }
+  return data.data;
+}
+
+export async function downloadOrderInvoice(orderId, orderNumber, token) {
+  const response = await fetch(`${API_BASE}/orders/${orderId}/invoice`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    throw new Error('Unable to generate invoice for this order');
+  }
+  const html = await response.text();
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `VASTRA-Invoice-${orderNumber || orderId}.html`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 // Customer order deletion and item removal intentionally disabled; only cancellation is permitted.
@@ -1110,5 +1148,244 @@ export async function getVastraChatStatus() {
   const response = await fetch(`${API_BASE}/chat/status`);
   const data = await response.json();
   if (!response.ok) throw new Error(data.message || 'Failed to load AI status');
+  return data.data;
+}
+
+// ==========================================
+// 11. MY ACCOUNT DASHBOARD APIS
+// ==========================================
+
+export async function updateProfileDetails(payload, token) {
+  const response = await fetch(`${API_BASE}/v1/users/profile`, {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to update profile');
+  return data.data;
+}
+
+export async function sendContactChangeOtp({ type, newValue }, token) {
+  const response = await fetch(`${API_BASE}/v1/account/contact-change/send-otp`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ type, newValue }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to dispatch OTP');
+  return data.data;
+}
+
+export async function verifyContactChangeOtp({ type, newValue, otpCode }, token) {
+  const response = await fetch(`${API_BASE}/v1/account/contact-change/verify`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ type, newValue, otpCode }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Invalid verification code');
+  return data.data;
+}
+
+export async function updateSecuritySettings(payload, token) {
+  const response = await fetch(`${API_BASE}/v1/account/security-settings`, {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to update security preferences');
+  return data.data;
+}
+
+export async function updatePrivacySettings(payload, token) {
+  const response = await fetch(`${API_BASE}/v1/account/privacy`, {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to update privacy settings');
+  return data.data;
+}
+
+export async function getAccountSessions(token) {
+  const response = await fetch(`${API_BASE}/v1/account/sessions`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load sessions');
+  return data.data || [];
+}
+
+export async function revokeAccountSession(sessionId, token) {
+  const response = await fetch(`${API_BASE}/v1/account/sessions/${sessionId}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to revoke session');
+  return data;
+}
+
+export async function logoutOtherAccountSessions(token) {
+  const response = await fetch(`${API_BASE}/v1/account/sessions/logout-others`, {
+    method: 'POST',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to log out other sessions');
+  return data.data;
+}
+
+export async function getAccountReviews(token) {
+  const response = await fetch(`${API_BASE}/v1/account/reviews`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load reviews');
+  return data.data;
+}
+
+export async function submitVerifiedReview({ productId, rating, comment }, token) {
+  const response = await fetch(`${API_BASE}/v1/account/reviews`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ productId, rating, comment }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to submit review');
+  return data.data;
+}
+
+export async function updateVerifiedReview(reviewId, { rating, comment }, token) {
+  const response = await fetch(`${API_BASE}/v1/account/reviews/${reviewId}`, {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify({ rating, comment }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to update review');
+  return data.data;
+}
+
+export async function deleteVerifiedReview(reviewId, token) {
+  const response = await fetch(`${API_BASE}/v1/account/reviews/${reviewId}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to delete review');
+  return data;
+}
+
+export async function getAccountCoupons(token) {
+  const response = await fetch(`${API_BASE}/v1/account/coupons`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load coupons');
+  return data.data;
+}
+
+export async function getAccountNotifications(category = 'ALL', token) {
+  const qs = category && category !== 'ALL' ? `?category=${encodeURIComponent(category)}` : '';
+  const response = await fetch(`${API_BASE}/v1/account/notifications${qs}`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load notifications');
+  return data.data;
+}
+
+export async function markAccountNotificationRead(id, token) {
+  const response = await fetch(`${API_BASE}/v1/account/notifications/${id}/read`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to mark notification read');
+  return data.data;
+}
+
+export async function markAllAccountNotificationsRead(token) {
+  const response = await fetch(`${API_BASE}/v1/account/notifications/read-all`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to mark all notifications read');
+  return data.data;
+}
+
+export async function getPaymentPreferencesOverview(token) {
+  const response = await fetch(`${API_BASE}/v1/account/payment-preferences`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load payment preferences');
+  return data.data;
+}
+
+export async function updatePreferredPaymentMethod(preferredPaymentMethod, token) {
+  const response = await fetch(`${API_BASE}/v1/account/payment-preferences/preferred-method`, {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify({ preferredPaymentMethod }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to update preferred payment method');
+  return data.data;
+}
+
+export async function addSavedPaymentPreference(payload, token) {
+  const response = await fetch(`${API_BASE}/v1/account/payment-preferences`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to add payment preference');
+  return data.data;
+}
+
+export async function setDefaultSavedPaymentPreference(id, token) {
+  const response = await fetch(`${API_BASE}/v1/account/payment-preferences/${id}/default`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to set default payment preference');
+  return data;
+}
+
+export async function deleteSavedPaymentPreference(id, token) {
+  const response = await fetch(`${API_BASE}/v1/account/payment-preferences/${id}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to remove payment preference');
+  return data;
+}
+
+export async function getAccountSupportWorkspace(token) {
+  const response = await fetch(`${API_BASE}/v1/account/support`, {
+    headers: authHeaders(token),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to load support hub');
+  return data.data;
+}
+
+export async function createSupportTicket(payload, token) {
+  const response = await fetch(`${API_BASE}/v1/account/support/tickets`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Failed to submit support ticket');
   return data.data;
 }

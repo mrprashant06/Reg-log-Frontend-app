@@ -150,6 +150,19 @@ export default function VastraAiChatbot() {
     }
   }, [messages, isOpen, loading]);
 
+  useEffect(() => {
+    const handleOpenAi = (event) => {
+      setIsOpen(true);
+      const prefill = event?.detail?.prompt;
+      if (prefill && typeof prefill === 'string') {
+        setInputText(prefill);
+      }
+      setTimeout(() => inputRef.current?.focus(), 120);
+    };
+    window.addEventListener('vastra-open-ai', handleOpenAi);
+    return () => window.removeEventListener('vastra-open-ai', handleOpenAi);
+  }, []);
+
   // Keep Admin Portal workspace uncluttered
   if (location.pathname.startsWith('/admin')) {
     return null;

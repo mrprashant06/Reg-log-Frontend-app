@@ -220,7 +220,7 @@ export default function CustomerHeader() {
                       )}
 
                       <Link
-                        to="/profile"
+                        to="/account"
                         onClick={() => setIsUserMenuOpen(false)}
                         style={{ color: 'var(--aura-text)', fontSize: '0.8rem', textDecoration: 'none' }}
                       >
@@ -228,7 +228,7 @@ export default function CustomerHeader() {
                       </Link>
 
                       <Link
-                        to="/orders"
+                        to="/account/orders"
                         onClick={() => setIsUserMenuOpen(false)}
                         style={{ color: 'var(--aura-text)', fontSize: '0.8rem', textDecoration: 'none' }}
                       >
@@ -236,7 +236,7 @@ export default function CustomerHeader() {
                       </Link>
 
                       <Link
-                        to="/wishlist"
+                        to="/account/wishlist"
                         onClick={() => setIsUserMenuOpen(false)}
                         style={{ color: 'var(--aura-text)', fontSize: '0.8rem', textDecoration: 'none' }}
                       >
@@ -377,15 +377,15 @@ export default function CustomerHeader() {
 
               {isAuthenticated && (
                 <>
-                  <Link to="/orders" className="vastra-mobile-nav-link">
+                  <Link to="/account/orders" className="vastra-mobile-nav-link">
                     <span>My Orders &amp; Tracking</span>
                     <ChevronRight size={16} />
                   </Link>
-                  <Link to="/profile" className="vastra-mobile-nav-link">
+                  <Link to="/account" className="vastra-mobile-nav-link">
                     <span>My Account &amp; Addresses</span>
                     <ChevronRight size={16} />
                   </Link>
-                  <Link to="/wishlist" className="vastra-mobile-nav-link">
+                  <Link to="/account/wishlist" className="vastra-mobile-nav-link">
                     <span>Saved Wishlist ({wishlistCount})</span>
                     <ChevronRight size={16} />
                   </Link>

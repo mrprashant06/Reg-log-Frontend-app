@@ -76,6 +76,22 @@ export function AuthProvider({ children }) {
     localStorage.setItem('vastra_user', JSON.stringify(userData));
   };
 
+  const refreshProfile = async (overrideToken = null) => {
+    const activeToken = overrideToken || authToken;
+    if (!activeToken) return null;
+    const res = await getProfile(activeToken);
+    if (res && res.user) {
+      if (overrideToken) {
+        setAuthToken(overrideToken);
+        localStorage.setItem('vastra_auth_token', overrideToken);
+      }
+      setCurrentUser(res.user);
+      localStorage.setItem('vastra_user', JSON.stringify(res.user));
+      return res.user;
+    }
+    return null;
+  };
+
   const isAdmin = Boolean(
     currentUser?.role === 'ROLE_ADMIN' ||
     currentUser?.role === 'ADMIN' ||
@@ -94,6 +110,7 @@ export function AuthProvider({ children }) {
     login,
     logout,
     updateUser,
+    refreshProfile,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

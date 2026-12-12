@@ -6,6 +6,8 @@ import {
   getOrderById,
   cancelOrder,
   returnOrder,
+  exchangeOrder,
+  downloadOrderInvoice,
   initiatePayuPayment,
 } from '../services/api';
 import {
@@ -266,9 +268,16 @@ export default function OrderDetails() {
               ))}
             </div>
 
-            {/* Actions: Cancel & Return */}
+            {/* Actions: Invoice, Cancel, Return & Exchange */}
             <div style={{ marginTop: '2.5rem', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-              {['ORDER_PLACED', 'CONFIRMED'].includes(orderStatus) && (
+              <button
+                onClick={() => downloadOrderInvoice(order.id, order.orderNumber, authToken).catch((err) => setError(err.message))}
+                className="aura-btn aura-btn-primary"
+              >
+                DOWNLOAD INVOICE
+              </button>
+
+              {['ORDER_PLACED', 'CONFIRMED', 'PROCESSING'].includes(orderStatus) && (
                 <button
                   onClick={() => setShowCancelPrompt(true)}
                   className="aura-btn aura-btn-secondary"
@@ -279,12 +288,36 @@ export default function OrderDetails() {
               )}
 
               {orderStatus === 'DELIVERED' && (
-                <button
-                  onClick={() => setShowReturnPrompt(true)}
-                  className="aura-btn aura-btn-secondary"
-                >
-                  REQUEST RETURN / EXCHANGE
-                </button>
+                <>
+                  <button
+                    onClick={() => setShowReturnPrompt(true)}
+                    className="aura-btn aura-btn-secondary"
+                  >
+                    REQUEST RETURN
+                  </button>
+                  {!order.exchangeRequested && (
+                    <button
+                      onClick={async () => {
+                        const reqReason = window.prompt('Enter size or colour exchange details (e.g. Size M to L):');
+                        if (!reqReason || !reqReason.trim()) return;
+                        try {
+                          setActionLoading(true);
+                          await exchangeOrder(order.id, reqReason.trim(), authToken);
+                          setActionMsg('Exchange request submitted successfully.');
+                          fetchOrder();
+                        } catch (err) {
+                          setError(err.message || 'Failed to submit exchange request');
+                        } finally {
+                          setActionLoading(false);
+                        }
+                      }}
+                      disabled={actionLoading}
+                      className="aura-btn aura-btn-secondary"
+                    >
+                      REQUEST EXCHANGE
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </div>

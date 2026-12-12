@@ -27,16 +27,18 @@ export default function MyOrders() {
     try {
       setLoading(true);
       setError('');
-      const data = await getOrders(
-        {
-          query: query.trim() || undefined,
-          status: status || undefined,
-          sortBy,
-          page,
-          size: 15,
-        },
-        authToken
-      );
+      const params = {
+        query: query.trim() || undefined,
+        sortBy,
+        page,
+        size: 15,
+      };
+      if (status === 'PROCESSING') {
+        params.statuses = ['ORDER_PLACED', 'CONFIRMED', 'PROCESSING'];
+      } else if (status) {
+        params.status = status;
+      }
+      const data = await getOrders(params, authToken);
       const orderList = Array.isArray(data) ? data : (data?.content || data?.orders || []);
       setOrders(orderList);
     } catch (err) {
@@ -92,11 +94,18 @@ export default function MyOrders() {
         >
           {/* Status Tabs */}
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            {['', 'ORDER_PLACED', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((st) => (
+            {[
+              { id: '', label: 'ALL ORDERS' },
+              { id: 'PROCESSING', label: 'PROCESSING' },
+              { id: 'SHIPPED', label: 'SHIPPED' },
+              { id: 'OUT_FOR_DELIVERY', label: 'OUT FOR DELIVERY' },
+              { id: 'DELIVERED', label: 'DELIVERED' },
+              { id: 'CANCELLED', label: 'CANCELLED' },
+            ].map((st) => (
               <button
-                key={st}
+                key={st.id}
                 onClick={() => {
-                  setStatus(st);
+                  setStatus(st.id);
                   setPage(0);
                 }}
                 style={{
@@ -104,14 +113,14 @@ export default function MyOrders() {
                   fontSize: '0.72rem',
                   letterSpacing: '0.08em',
                   textTransform: 'uppercase',
-                  border: status === st ? '1px solid #111111' : '1px solid #E5E5E5',
-                  backgroundColor: status === st ? '#111111' : '#FFFFFF',
-                  color: status === st ? '#FFFFFF' : '#111111',
+                  border: status === st.id ? '1px solid #111111' : '1px solid #E5E5E5',
+                  backgroundColor: status === st.id ? '#111111' : '#FFFFFF',
+                  color: status === st.id ? '#FFFFFF' : '#111111',
                   cursor: 'pointer',
-                  fontWeight: status === st ? 600 : 400,
+                  fontWeight: status === st.id ? 600 : 400,
                 }}
               >
-                {st === '' ? 'ALL ORDERS' : st.replace('_', ' ')}
+                {st.label}
               </button>
             ))}
           </div>

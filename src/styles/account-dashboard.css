@@ -1,0 +1,612 @@
+/* ==========================================================================
+   VASTRA ATELIER — MY ACCOUNT DASHBOARD LUXURY SYSTEM
+   Palette: #111111, #080808, #FFFFFF, #F5F2ED, #F3F3F3, #B8A58A
+   Responsive breakpoints covering 320px, 360px, 375px, 390px, 414px, 768px, 1440px
+   ========================================================================== */
+
+.vastra-acc-page {
+  min-height: 100vh;
+  background-color: var(--aura-bg, #ffffff);
+  color: var(--aura-text, #111111);
+  overflow-x: hidden;
+}
+
+.vastra-acc-container {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 2.25rem 2rem 5rem 2rem;
+}
+
+/* Luxury Obsidian Header Strip */
+.vastra-acc-banner {
+  background-color: #080808;
+  color: #ffffff;
+  border: 1px solid #222222;
+  padding: 2.25rem 2.5rem;
+  margin-bottom: 2.25rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.vastra-acc-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.vastra-acc-identity {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  min-width: 0;
+}
+
+.vastra-acc-avatar {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 1.5px solid #b8a58a;
+  background-color: #111111;
+  color: #f5f2ed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--aura-font-editorial, serif);
+  font-size: 1.9rem;
+  font-weight: 500;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.vastra-acc-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vastra-acc-eyebrow {
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #b8a58a;
+  font-weight: 600;
+  display: block;
+}
+
+.vastra-acc-title {
+  font-family: var(--aura-font-editorial, serif);
+  font-size: clamp(1.55rem, 2.6vw, 2.25rem);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  margin: 0.2rem 0 0.25rem 0;
+  color: #ffffff;
+  line-height: 1.15;
+}
+
+.vastra-acc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  font-size: 0.78rem;
+  color: #cccccc;
+}
+
+.vastra-acc-quick-metrics {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.vastra-acc-metric-pill {
+  background-color: #111111;
+  border: 1px solid #2a2a2a;
+  padding: 0.75rem 1.1rem;
+  min-width: 110px;
+  text-align: left;
+  color: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.vastra-acc-metric-pill:hover {
+  border-color: #b8a58a;
+  background-color: #191919;
+}
+
+.vastra-acc-metric-num {
+  font-size: 1.35rem;
+  font-weight: 400;
+  display: block;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+.vastra-acc-metric-lbl {
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #b8a58a;
+  display: block;
+  margin-top: 0.25rem;
+}
+
+/* Desktop Sidebar + Right Content Shell */
+.vastra-acc-shell {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 2.25rem;
+  align-items: start;
+}
+
+.vastra-acc-sidebar {
+  position: sticky;
+  top: 96px;
+  background-color: var(--aura-bg-subtle, #f5f2ed);
+  border: 1px solid var(--aura-border, #e5e1da);
+  padding: 1.25rem 0;
+}
+
+.vastra-acc-nav-group {
+  padding: 0.65rem 1.25rem 0.9rem 1.25rem;
+  border-bottom: 1px solid var(--aura-border, #e5e1da);
+}
+
+.vastra-acc-nav-group:last-of-type {
+  border-bottom: none;
+}
+
+.vastra-acc-nav-group-title {
+  font-size: 0.64rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--aura-text-muted, #8a8a8a);
+  font-weight: 700;
+  margin-bottom: 0.55rem;
+  display: block;
+}
+
+.vastra-acc-nav-btn {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  padding: 0.62rem 0.65rem;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.81rem;
+  font-weight: 500;
+  color: var(--aura-text, #111111);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.18s ease;
+}
+
+.vastra-acc-nav-btn:hover {
+  background-color: var(--aura-bg-hover, #ebe6de);
+}
+
+.vastra-acc-nav-btn.active {
+  background-color: #111111;
+  color: #ffffff;
+  border-left-color: #b8a58a;
+  font-weight: 600;
+}
+
+.vastra-acc-nav-btn-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.vastra-acc-badge {
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background-color: #111111;
+  color: #f5f2ed;
+}
+
+.vastra-acc-nav-btn.active .vastra-acc-badge {
+  background-color: #b8a58a;
+  color: #080808;
+}
+
+.vastra-acc-logout-btn {
+  margin: 0.75rem 1.25rem 0.25rem 1.25rem;
+  width: calc(100% - 2.5rem);
+  min-height: 44px;
+  border: 1px solid #111111;
+  background-color: transparent;
+  color: #9e2a2b;
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.vastra-acc-logout-btn:hover {
+  background-color: #9e2a2b;
+  color: #ffffff;
+  border-color: #9e2a2b;
+}
+
+/* Mobile Account Menu Controls (hidden on desktop) */
+.vastra-acc-mobile-bar {
+  display: none;
+}
+
+/* Right Content Cards & Typography */
+.vastra-acc-content {
+  min-width: 0;
+}
+
+.vastra-acc-panel {
+  background-color: var(--aura-bg, #ffffff);
+  border: 1px solid var(--aura-border, #e5e1da);
+  padding: 2rem;
+}
+
+.vastra-acc-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--aura-border, #e5e1da);
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.75rem;
+}
+
+.vastra-acc-panel-heading {
+  font-family: var(--aura-font-editorial, serif);
+  font-size: 1.55rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  margin: 0.15rem 0 0 0;
+}
+
+.vastra-acc-subcard {
+  background-color: var(--aura-bg-subtle, #f5f2ed);
+  border: 1px solid var(--aura-border, #e5e1da);
+  padding: 1.35rem;
+}
+
+.vastra-acc-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.vastra-acc-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.vastra-acc-field-label {
+  display: block;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--aura-text-muted, #8a8a8a);
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.vastra-acc-input,
+.vastra-acc-select,
+.vastra-acc-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--aura-border, #e5e1da);
+  background-color: var(--aura-bg, #ffffff);
+  color: var(--aura-text, #111111);
+  font-family: inherit;
+  font-size: 0.84rem;
+  outline: none;
+}
+
+.vastra-acc-input:focus,
+.vastra-acc-select:focus,
+.vastra-acc-textarea:focus {
+  border-color: #111111;
+}
+
+.vastra-acc-btn-primary {
+  min-height: 44px;
+  padding: 0.7rem 1.35rem;
+  background-color: #111111;
+  color: #ffffff;
+  border: 1px solid #111111;
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.vastra-acc-btn-primary:hover:not(:disabled) {
+  background-color: #222222;
+}
+
+.vastra-acc-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vastra-acc-btn-outline {
+  min-height: 44px;
+  padding: 0.65rem 1.15rem;
+  background-color: transparent;
+  color: var(--aura-text, #111111);
+  border: 1px solid var(--aura-border-dark, #111111);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.vastra-acc-btn-outline:hover:not(:disabled) {
+  background-color: #111111;
+  color: #ffffff;
+}
+
+.vastra-acc-filter-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.vastra-acc-chip {
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--aura-border, #e5e1da);
+  background-color: var(--aura-bg, #ffffff);
+  color: var(--aura-text, #111111);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.vastra-acc-chip.active {
+  background-color: #111111;
+  color: #ffffff;
+  border-color: #111111;
+  font-weight: 600;
+}
+
+.vastra-acc-alert {
+  padding: 0.85rem 1rem;
+  font-size: 0.82rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #d1d5db;
+}
+
+.vastra-acc-alert.success {
+  background-color: #f0fdf4;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.vastra-acc-alert.error {
+  background-color: #fef2f2;
+  color: #9e2a2b;
+  border-color: #fecaca;
+}
+
+.vastra-acc-coupon-card {
+  background-color: var(--aura-bg-subtle, #f5f2ed);
+  border: 1px dashed #b8a58a;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.vastra-acc-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  font-size: 0.66rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+/* ==========================================================================
+   RESPONSIVE TABLET & MOBILE ACCOUNT EXPERIENCE (<= 960px, 768px, 480px, 320px)
+   ========================================================================== */
+
+@media (max-width: 960px) {
+  .vastra-acc-container {
+    padding: 1.25rem 1rem 4.5rem 1rem;
+  }
+
+  .vastra-acc-shell {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  /* Hide sticky desktop sidebar on tablet/mobile and show mobile account hub */
+  .vastra-acc-sidebar {
+    display: none;
+  }
+
+  .vastra-acc-mobile-bar {
+    display: block;
+    margin-bottom: 1rem;
+  }
+
+  .vastra-acc-mobile-trigger {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.85rem 1rem;
+    background-color: #111111;
+    color: #ffffff;
+    border: 1px solid #222222;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .vastra-acc-mobile-accordion {
+    background-color: var(--aura-bg-subtle, #f5f2ed);
+    border: 1px solid var(--aura-border, #e5e1da);
+    border-top: none;
+    padding: 0.5rem 0;
+  }
+
+  .vastra-acc-mobile-pills {
+    display: flex;
+    gap: 0.45rem;
+    overflow-x: auto;
+    padding: 0.65rem 0 0.25rem 0;
+    scrollbar-width: none;
+  }
+
+  .vastra-acc-mobile-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .vastra-acc-mobile-pill-btn {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--aura-border, #e5e1da);
+    background-color: var(--aura-bg, #ffffff);
+    color: var(--aura-text, #111111);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .vastra-acc-mobile-pill-btn.active {
+    background-color: #111111;
+    color: #ffffff;
+    border-color: #111111;
+  }
+}
+
+@media (max-width: 768px) {
+  .vastra-acc-banner {
+    padding: 1.35rem 1.15rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .vastra-acc-grid-2,
+  .vastra-acc-grid-3 {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+
+  .vastra-acc-panel {
+    padding: 1.2rem;
+  }
+
+  .vastra-acc-quick-metrics {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .vastra-acc-metric-pill {
+    min-width: 0;
+    padding: 0.65rem 0.75rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .vastra-acc-container {
+    padding: 0.85rem 0.75rem 4.25rem 0.75rem;
+  }
+
+  .vastra-acc-avatar {
+    width: 58px;
+    height: 58px;
+    font-size: 1.45rem;
+  }
+
+  .vastra-acc-panel {
+    padding: 1rem;
+  }
+
+  .vastra-acc-panel-heading {
+    font-size: 1.3rem;
+  }
+
+  .vastra-acc-btn-primary,
+  .vastra-acc-btn-outline {
+    width: 100%;
+  }
+}
+
+/* Dark theme harmonization inside customer storefront */
+html[data-theme='dark'] .vastra-acc-panel,
+html[data-theme='dark'] .vastra-acc-coupon-card {
+  background-color: #111111;
+  border-color: #242424;
+}
+
+html[data-theme='dark'] .vastra-acc-subcard,
+html[data-theme='dark'] .vastra-acc-sidebar,
+html[data-theme='dark'] .vastra-acc-mobile-accordion {
+  background-color: #161616;
+  border-color: #282828;
+}
+
+html[data-theme='dark'] .vastra-acc-btn-primary {
+  background-color: #f5f2ed;
+  color: #080808;
+  border-color: #f5f2ed;
+}
+
+html[data-theme='dark'] .vastra-acc-nav-btn.active,
+html[data-theme='dark'] .vastra-acc-chip.active,
+html[data-theme='dark'] .vastra-acc-mobile-pill-btn.active {
+  background-color: #b8a58a;
+  color: #080808;
+  border-color: #b8a58a;
+}

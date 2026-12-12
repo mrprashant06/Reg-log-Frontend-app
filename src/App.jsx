@@ -24,6 +24,7 @@ import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import MyOrders from './pages/MyOrders';
 import OrderDetails from './pages/OrderDetails';
+import AccountDashboard from './pages/AccountDashboard';
 import Profile from './pages/Profile';
 import PaymentSuccess from './pages/PaymentSuccess';
 import PaymentFailure from './pages/PaymentFailure';
@@ -50,6 +51,7 @@ import './styles/customer-theme.css';
 import './styles/customer-layout.css';
 import './styles/customer-components.css';
 import './styles/luxury-animations.css';
+import './styles/account-dashboard.css';
 import './App.css';
 
 export default function App() {
@@ -105,6 +107,22 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <OrderDetails />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/account"
+                element={
+                  <ProtectedRoute>
+                    <AccountDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/account/:section"
+                element={
+                  <ProtectedRoute>
+                    <AccountDashboard />
                   </ProtectedRoute>
                 }
               />
