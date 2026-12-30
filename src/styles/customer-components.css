@@ -267,6 +267,7 @@
   justify-content: center;
   border: 1px solid var(--aura-border);
   background-color: var(--aura-bg);
+  color: var(--aura-text);
   font-size: 0.8rem;
   font-weight: 500;
   letter-spacing: 0.05em;
@@ -279,9 +280,9 @@
 }
 
 .aura-size-chip.selected {
-  background-color: var(--aura-text);
-  color: #FFFFFF;
-  border-color: var(--aura-text);
+  background-color: var(--aura-btn-bg, #111111);
+  color: var(--aura-btn-text, #FFFFFF);
+  border-color: var(--aura-btn-bg, #111111);
 }
 
 .aura-size-chip.out-of-stock {

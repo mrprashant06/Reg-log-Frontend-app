@@ -10,51 +10,12 @@ import { getProductById, getProductRecommendations } from '../services/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
+import {
+  resolveFallbackColorHex,
+  buildVariantDescriptionDetails,
+  computeVariantImageTreatment,
+} from '../utils/variantHelpers';
 import { Heart, ShoppingBag, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Ruler, X, Zap, Plus, Minus } from 'lucide-react';
-
-const COLOR_HEX_FALLBACK = {
-  black: '#111827',
-  obsidian: '#111827',
-  charcoal: '#1F2937',
-  navy: '#1E293B',
-  white: '#F9FAFB',
-  chalk: '#F9FAFB',
-  ecru: '#EFECE6',
-  ivory: '#FAF8F5',
-  cream: '#F5F0E6',
-  beige: '#D6C7B2',
-  sand: '#C9B99F',
-  khaki: '#BDB76B',
-  olive: '#556B2F',
-  sage: '#84A98C',
-  green: '#166534',
-  emerald: '#047857',
-  blue: '#1D4ED8',
-  indigo: '#312E81',
-  denim: '#3B5998',
-  red: '#B91C1C',
-  crimson: '#991B1B',
-  burgundy: '#6B1D2F',
-  maroon: '#581C1C',
-  pink: '#DB2777',
-  rose: '#E11D48',
-  gold: '#B45309',
-  mustard: '#CA8A04',
-  brown: '#78350F',
-  tan: '#B47B48',
-  grey: '#6B7280',
-  gray: '#6B7280',
-  silver: '#CBD5E1',
-};
-
-function resolveFallbackColorHex(colorName) {
-  if (!colorName) return '#111827';
-  const normalized = colorName.toLowerCase();
-  for (const [key, hex] of Object.entries(COLOR_HEX_FALLBACK)) {
-    if (normalized.includes(key)) return hex;
-  }
-  return '#334155';
-}
 
 export default function ProductDetails() {
   const { id } = useParams();
@@ -142,9 +103,35 @@ export default function ProductDetails() {
 
   const allImages = useMemo(() => {
     const raw = product?.images?.map(i => i.imageUrl) || product?.imageUrls || (product?.imageUrl ? [product.imageUrl] : []);
-    if (!selectedImage || !raw.includes(selectedImage)) return raw;
-    return [selectedImage, ...raw.filter((u) => u !== selectedImage)];
-  }, [product, selectedImage]);
+    const activeUrl = activeVariant?.imageUrl || selectedImage;
+    if (!activeUrl) return raw;
+    if (activeVariant?.imageUrl && !raw.includes(activeVariant.imageUrl)) {
+      return [activeVariant.imageUrl, ...raw];
+    }
+    if (!raw.includes(activeUrl)) return raw;
+    return [activeUrl, ...raw.filter((u) => u !== activeUrl)];
+  }, [product, activeVariant, selectedImage]);
+
+  const defaultColor = useMemo(() => {
+    return colorOptions[0]?.color || variants[0]?.color || '';
+  }, [colorOptions, variants]);
+
+  const imageTreatment = useMemo(() => {
+    const hasOwnVariantImage = Boolean(activeVariant?.imageUrl);
+    const isDefaultColor = !defaultColor || selectedColor === defaultColor;
+    return computeVariantImageTreatment(selectedColor, activeColorHex, isDefaultColor, hasOwnVariantImage);
+  }, [selectedColor, activeColorHex, defaultColor, activeVariant]);
+
+  const variantDetails = useMemo(() => {
+    return buildVariantDescriptionDetails({
+      product,
+      activeVariant,
+      selectedColor,
+      selectedSize,
+      activeColorHex,
+      effectiveStock,
+    });
+  }, [product, activeVariant, selectedColor, selectedSize, activeColorHex, effectiveStock]);
 
   const triggerVariantBlink = (source) => {
     if (blinkTimerRef.current) clearTimeout(blinkTimerRef.current);
@@ -170,14 +157,16 @@ export default function ProductDetails() {
         const data = await getProductById(id, authToken);
         setProduct(data);
 
+        const preferredVariant = data.variants?.find((v) => v.stockQuantity > 0) || data.variants?.[0];
         const imgs = data.images?.map(i => i.imageUrl) || data.imageUrls || [];
-        if (imgs.length > 0) {
+        if (preferredVariant?.imageUrl) {
+          setSelectedImage(preferredVariant.imageUrl);
+        } else if (imgs.length > 0) {
           setSelectedImage(imgs[0]);
         }
 
-        const firstVariant = data.variants?.[0];
-        const initialSize = data.availableSizes?.[0] || firstVariant?.size || '';
-        const initialColor = data.availableColors?.[0] || firstVariant?.color || '';
+        const initialSize = preferredVariant?.size || data.availableSizes?.[0] || '';
+        const initialColor = preferredVariant?.color || data.availableColors?.[0] || '';
         setSelectedSize(initialSize);
         setSelectedColor(initialColor);
         setQuantity(1);
@@ -221,11 +210,15 @@ export default function ProductDetails() {
     }
 
     const imgs = product?.images?.map(i => i.imageUrl) || product?.imageUrls || [];
-    if (source === 'color' && imgs.length > 1) {
+    if (nextVariant?.imageUrl) {
+      setSelectedImage(nextVariant.imageUrl);
+    } else if (source === 'color' && imgs.length > 1) {
       const colorIdx = colorOptions.findIndex((c) => c.color === resolvedColor);
       if (colorIdx >= 0) {
         setSelectedImage(imgs[colorIdx % imgs.length]);
       }
+    } else if (imgs.length > 0 && !nextVariant?.imageUrl) {
+      setSelectedImage(imgs[0]);
     }
 
     triggerVariantBlink(source);
@@ -380,12 +373,75 @@ export default function ProductDetails() {
                 }}
               >
                 {allImages.map((imgUrl, idx) => (
-                  <div key={`mob-${idx}`} className="vastra-pdp-mobile-slide" style={{ position: 'relative' }}>
+                  <div
+                    key={`mob-${idx}`}
+                    className="vastra-pdp-mobile-slide"
+                    style={{
+                      position: 'relative',
+                      outline: idx === 0 && imageTreatment.borderTint !== 'transparent' ? `2px solid ${imageTreatment.borderTint}` : 'none',
+                      outlineOffset: '-2px',
+                    }}
+                  >
                     <img
                       src={imgUrl}
                       alt={`${product.name} ${selectedColor || ''} view ${idx + 1}`.trim()}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        display: 'block',
+                        filter: imageTreatment.filter,
+                        transition: 'filter 0.38s ease',
+                      }}
                     />
+                    {imageTreatment.overlayBackground !== 'transparent' && (
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          background: imageTreatment.overlayBackground,
+                          mixBlendMode: imageTreatment.overlayBlendMode,
+                          pointerEvents: 'none',
+                          transition: 'background 0.35s ease',
+                        }}
+                      />
+                    )}
+                    {idx === 0 && (selectedColor || selectedSize) && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          bottom: '12px',
+                          left: '12px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '7px',
+                          padding: '5px 10px',
+                          backgroundColor: 'var(--aura-bg, #FFFFFF)',
+                          border: '1px solid var(--aura-border, rgba(17, 17, 17, 0.16))',
+                          fontSize: '0.68rem',
+                          fontWeight: 600,
+                          letterSpacing: '0.07em',
+                          textTransform: 'uppercase',
+                          color: 'var(--aura-text, #111111)',
+                          pointerEvents: 'none',
+                        }}
+                      >
+                        {selectedColor && (
+                          <span
+                            style={{
+                              width: '9px',
+                              height: '9px',
+                              borderRadius: '50%',
+                              backgroundColor: activeColorHex,
+                              border: '1px solid rgba(0,0,0,0.2)',
+                              flexShrink: 0,
+                            }}
+                          />
+                        )}
+                        <span>{[selectedColor, selectedSize ? `Size ${selectedSize}` : ''].filter(Boolean).join(' · ')}</span>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -487,6 +543,8 @@ export default function ProductDetails() {
                   width: '100%',
                   backgroundColor: '#F7F7F7',
                   overflow: 'hidden',
+                  border: idx === 0 && imageTreatment.borderTint !== 'transparent' ? `2px solid ${imageTreatment.borderTint}` : '1px solid #EEEEEE',
+                  transition: 'border-color 0.35s ease',
                 }}
               >
                 <img
@@ -497,9 +555,24 @@ export default function ProductDetails() {
                     height: 'auto',
                     display: 'block',
                     objectFit: 'cover',
+                    filter: imageTreatment.filter,
+                    transition: 'filter 0.38s ease',
                   }}
                   loading={idx === 0 ? 'eager' : 'lazy'}
                 />
+                {imageTreatment.overlayBackground !== 'transparent' && (
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: imageTreatment.overlayBackground,
+                      mixBlendMode: imageTreatment.overlayBlendMode,
+                      pointerEvents: 'none',
+                      transition: 'background 0.35s ease',
+                    }}
+                  />
+                )}
                 {idx === 0 && (selectedColor || selectedSize) && (
                   <div
                     key={blinkPulse}
@@ -512,14 +585,13 @@ export default function ProductDetails() {
                       alignItems: 'center',
                       gap: '7px',
                       padding: '6px 12px',
-                      backgroundColor: 'rgba(255, 255, 255, 0.92)',
-                      backdropFilter: 'blur(6px)',
-                      border: '1px solid rgba(17, 17, 17, 0.14)',
+                      backgroundColor: 'var(--aura-bg, #FFFFFF)',
+                      border: '1px solid var(--aura-border, rgba(17, 17, 17, 0.16))',
                       fontSize: '0.7rem',
                       fontWeight: 500,
                       letterSpacing: '0.08em',
                       textTransform: 'uppercase',
-                      color: '#111111',
+                      color: 'var(--aura-text, #111111)',
                       pointerEvents: 'none',
                     }}
                   >
@@ -575,9 +647,51 @@ export default function ProductDetails() {
                 )}
               </div>
 
-              <p style={{ fontSize: '0.85rem', color: '#707070', lineHeight: 1.7, margin: 0 }}>
-                {product.description}
-              </p>
+              <div
+                key={`desc-${selectedColor}-${selectedSize}`}
+                data-testid="product-variant-description"
+                className={blinkPulse > 0 ? 'aura-summary-blink' : ''}
+                style={{
+                  padding: '0.85rem 1rem',
+                  backgroundColor: 'var(--aura-bg-subtle, #F5F2ED)',
+                  border: '1px solid var(--aura-border, #E5E1DA)',
+                  borderLeft: `3px solid ${activeColorHex}`,
+                  transition: 'border-color 0.3s ease',
+                }}
+              >
+                <p style={{ fontSize: '0.85rem', color: 'var(--aura-text-muted, #5A5A5A)', lineHeight: 1.7, margin: '0 0 0.55rem 0' }}>
+                  {variantDetails.baseDescription}
+                </p>
+                {variantDetails.editionNote && (
+                  <p
+                    style={{
+                      fontSize: '0.78rem',
+                      color: 'var(--aura-text, #111111)',
+                      lineHeight: 1.55,
+                      margin: 0,
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '8px',
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: '10px',
+                        height: '10px',
+                        marginTop: '4px',
+                        borderRadius: '50%',
+                        backgroundColor: activeColorHex,
+                        border: '1px solid rgba(0,0,0,0.22)',
+                        display: 'inline-block',
+                        flexShrink: 0,
+                      }}
+                    />
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <strong>{variantDetails.editionNote}</strong> {variantDetails.stockNote}
+                    </span>
+                  </p>
+                )}
+              </div>
             </div>
 
             {/* Color Swatches */}
@@ -611,9 +725,9 @@ export default function ProductDetails() {
                         aria-pressed={isSelected}
                         style={{
                           padding: '7px 14px',
-                          border: isSelected ? '1px solid #111111' : '1px solid #D4D4D4',
-                          backgroundColor: isSelected ? '#111111' : '#FFFFFF',
-                          color: isSelected ? '#FFFFFF' : '#111111',
+                          border: isSelected ? '1px solid var(--aura-btn-bg, #111111)' : '1px solid var(--aura-border, #D4D4D4)',
+                          backgroundColor: isSelected ? 'var(--aura-btn-bg, #111111)' : 'var(--aura-bg, #FFFFFF)',
+                          color: isSelected ? 'var(--aura-btn-text, #FFFFFF)' : 'var(--aura-text, #111111)',
                           fontSize: '0.76rem',
                           letterSpacing: '0.04em',
                           cursor: 'pointer',
@@ -629,7 +743,7 @@ export default function ProductDetails() {
                             height: '11px',
                             borderRadius: '50%',
                             backgroundColor: hex,
-                            border: isSelected ? '1.5px solid #FFFFFF' : '1px solid rgba(0,0,0,0.22)',
+                            border: isSelected ? '1.5px solid var(--aura-btn-text, #FFFFFF)' : '1px solid var(--aura-border-dark, rgba(0,0,0,0.22))',
                             flexShrink: 0,
                           }}
                         />
@@ -697,8 +811,8 @@ export default function ProductDetails() {
                 style={{
                   marginTop: '0.9rem',
                   padding: '0.65rem 0.85rem',
-                  backgroundColor: '#FAFAFA',
-                  border: '1px solid #E5E5E5',
+                  backgroundColor: 'var(--aura-bg-subtle, #F5F2ED)',
+                  border: '1px solid var(--aura-border, #E5E1DA)',
                   display: 'flex',
                   flexWrap: 'wrap',
                   alignItems: 'center',
@@ -708,7 +822,7 @@ export default function ProductDetails() {
                   letterSpacing: '0.05em',
                 }}
               >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#111111', fontWeight: 500 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--aura-text, #111111)', fontWeight: 500 }}>
                   <span
                     style={{
                       width: '8px',
@@ -722,7 +836,7 @@ export default function ProductDetails() {
                     {selectedColor || 'Standard'} · Size {selectedSize || 'One Size'}
                   </span>
                 </span>
-                <span style={{ color: effectiveStock > 5 ? '#166534' : effectiveStock > 0 ? '#B45309' : '#B91C1C', fontWeight: 600 }}>
+                <span style={{ color: effectiveStock > 5 ? 'var(--aura-success, #166534)' : effectiveStock > 0 ? 'var(--aura-warning, #B45309)' : 'var(--aura-sale, #B91C1C)', fontWeight: 600 }}>
                   {effectiveStock === 0
                     ? 'OUT OF STOCK'
                     : effectiveStock <= 5
@@ -730,7 +844,7 @@ export default function ProductDetails() {
                       : `${effectiveStock} IN STOCK`}
                 </span>
                 {activeVariant?.sku && (
-                  <span style={{ width: '100%', fontSize: '0.68rem', color: '#707070', letterSpacing: '0.08em' }}>
+                  <span style={{ width: '100%', fontSize: '0.68rem', color: 'var(--aura-text-muted, #707070)', letterSpacing: '0.08em' }}>
                     SKU: {activeVariant.sku}
                   </span>
                 )}
@@ -782,7 +896,7 @@ export default function ProductDetails() {
                   gap: '8px',
                 }}
               >
-                <Zap size={16} fill="#FFFFFF" />
+                <Zap size={16} fill="currentColor" />
                 {buyingNow ? 'PROCEEDING TO CHECKOUT...' : effectiveStock === 0 ? 'OUT OF STOCK' : 'BUY NOW'}
               </button>
 
@@ -801,9 +915,9 @@ export default function ProductDetails() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '8px',
-                  border: '1px solid #111111',
-                  color: '#111111',
-                  backgroundColor: '#FFFFFF',
+                  border: '1px solid var(--aura-border-dark, #111111)',
+                  color: 'var(--aura-text, #111111)',
+                  backgroundColor: 'var(--aura-bg, #FFFFFF)',
                 }}
               >
                 {addedSuccess ? <Check size={16} color="#287D46" /> : <ShoppingBag size={16} />}
@@ -839,7 +953,7 @@ export default function ProductDetails() {
                 </button>
                 {openAccordion === 'materials' && (
                   <div className="aura-accordion-content">
-                    Crafted from 100% natural fibers with certified traceability. To ensure garment longevity, hand wash in cold water or dry clean. Do not tumble dry. Low temperature iron on reverse.
+                    {variantDetails.compositionText}
                   </div>
                 )}
               </div>

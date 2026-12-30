@@ -6,6 +6,7 @@ import { WishlistProvider } from './context/WishlistContext';
 import { ThemeProvider } from './context/ThemeContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import VastraAiChatbot from './components/VastraAiChatbot';
+import CustomCursor from './components/common/CustomCursor';
 
 // Existing Auth Pages (Preserved & Enhanced)
 import SignupPage from './pages/SignupPage';
@@ -258,6 +259,7 @@ export default function App() {
               <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Routes>
             <VastraAiChatbot />
+            <CustomCursor />
           </WishlistProvider>
         </CartProvider>
       </AuthProvider>

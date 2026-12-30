@@ -256,19 +256,16 @@
 
 @keyframes auraSummaryBlink {
   0% {
-    opacity: 0.25;
-    background-color: #EFEFEF;
-    border-color: #111111;
+    opacity: 0.35;
+    border-color: var(--aura-border-dark, #111111);
   }
   45% {
     opacity: 1;
-    background-color: #F4F4F5;
-    border-color: #111111;
+    border-color: var(--aura-border-dark, #111111);
   }
   100% {
     opacity: 1;
-    background-color: #FAFAFA;
-    border-color: #E5E5E5;
+    border-color: var(--aura-border, #E5E1DA);
   }
 }
 
@@ -278,18 +275,15 @@
 
 @keyframes auraGalleryBlink {
   0% {
-    opacity: 0.32;
-    filter: brightness(1.08);
+    opacity: 0.45;
     transform: scale(0.992);
   }
   50% {
-    opacity: 0.85;
-    filter: brightness(1.03);
-    transform: scale(1.008);
+    opacity: 0.9;
+    transform: scale(1.006);
   }
   100% {
     opacity: 1;
-    filter: brightness(1);
     transform: scale(1);
   }
 }
@@ -413,5 +407,83 @@ button:not(:disabled) {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  .vastra-cursor-dot,
+  .vastra-cursor-ring {
+    display: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   7. Editorial Dot + Trailing Ring Custom Cursor (Fine Pointer Desktop Only)
+   -------------------------------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) {
+  html.vastra-custom-cursor-active,
+  html.vastra-custom-cursor-active *:not(input):not(textarea) {
+    cursor: none !important;
+  }
+
+  html.vastra-custom-cursor-active input[type="checkbox"],
+  html.vastra-custom-cursor-active input[type="radio"],
+  html.vastra-custom-cursor-active input[type="submit"],
+  html.vastra-custom-cursor-active input[type="button"],
+  html.vastra-custom-cursor-active select {
+    cursor: none !important;
+  }
+
+  html.vastra-custom-cursor-active input[type="text"],
+  html.vastra-custom-cursor-active input[type="email"],
+  html.vastra-custom-cursor-active input[type="password"],
+  html.vastra-custom-cursor-active input[type="search"],
+  html.vastra-custom-cursor-active input[type="tel"],
+  html.vastra-custom-cursor-active input[type="date"],
+  html.vastra-custom-cursor-active textarea {
+    cursor: text !important;
+  }
+}
+
+.vastra-cursor-dot,
+.vastra-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483647;
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.2s ease;
+}
+
+.vastra-cursor-dot {
+  width: 7px;
+  height: 7px;
+  background-color: #111111;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+.vastra-cursor-ring {
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid #111111;
+  background-color: transparent;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+html[data-theme='dark'] .vastra-cursor-dot {
+  background-color: #f5f2ed;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme='dark'] .vastra-cursor-ring {
+  border-color: #f5f2ed;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .vastra-cursor-dot,
+  .vastra-cursor-ring {
+    display: none !important;
   }
 }
